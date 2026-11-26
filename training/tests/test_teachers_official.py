@@ -99,3 +99,17 @@ def test_clean_step_is_not_an_override() -> None:
     assert np.array_equal(pa, t.last_label)
     t.observe_executed(np.array([2, 0, 0, 0, 0, 0], np.int64))  # a noise step differs
     assert not np.array_equal(t._ctrl_obs({})["prev_action"], t.last_label)
+
+
+def test_switch_anchor_faces_the_switch_wall() -> None:
+    from teachers.navigator import Anchor, NavConfig, _switch_anchor, _walk_standoff
+    cfg = NavConfig()
+    a = _switch_anchor({"switch_line": [224, 256, 224, 320], "switch_side": "E"}, 10, cfg)
+    assert a.kind == "door_switch" and a.door_sector == 10
+    assert (a.x, a.y) == (224 - cfg.switch_standoff, 288.0) and a.face == 0.0
+    w = _switch_anchor({"switch_line": [0, 256, 0, 320], "switch_side": "W"}, 24, cfg)
+    assert w.x == cfg.switch_standoff and w.face == 180.0
+    # walk-over door approached from +x (travel -x), trigger at +48: stand-off moves inside it
+    d = Anchor("door", -2140.0, 464.0, face=180.0, door_center=(-2192.0, 464.0), door_dir=(-1.0, 0.0))
+    _walk_standoff(d, {"trigger_center": [-2144.0, 464.0]})
+    assert -2192.0 < d.x < -2144.0 - 22.0     # within the stand-off tolerance, the trigger is crossed

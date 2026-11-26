@@ -49,7 +49,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a.add_argument("--seed", type=int, default=0)
     a.add_argument("--rollout-len", type=int, default=p.rollout_len)
     a.add_argument("--minibatches", type=int, default=None)
-    a.add_argument("--epochs", type=int, default=p.epochs)
+    a.add_argument("--epochs", "--ppo-epochs", dest="epochs", type=int, default=p.epochs)
+    a.add_argument("--clip", type=float, default=p.clip)
+    a.add_argument("--value-warmup-updates", type=int, default=0,
+                   help="first N updates: policy-gradient and entropy x0, only value/aux heads train, BC off")
+    a.add_argument("--lr-warmup-updates", type=int, default=0, help="linear LR warm-up over the first N policy updates")
     a.add_argument("--lr", type=float, default=p.lr)
     a.add_argument("--entropy-coef", type=float, default=0.005)
     a.add_argument("--kl-stop", type=float, default=0.0)
@@ -61,19 +65,27 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a.add_argument("--checkpoint-interval", type=float, default=600.0, help="seconds between checkpoints")
     a.add_argument("--checkpoint-every-updates", type=int, default=0)
     a.add_argument("--memory-cap-gb", type=float, default=8.0)
-    a.add_argument("--min-free-gb", type=float, default=0.5, help="save and stop below this free system RAM")
+    a.add_argument("--min-free-gb", type=float, default=1.5, help="save and stop below this free system RAM")
     a.add_argument("--run-dir", default=None)
     a.add_argument("--resume", default=None)
     a.add_argument("--init-from", default=None, help="model weights (BC output or checkpoint) for a fresh run")
     a.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
     a.add_argument("--bc-data", default=None, metavar="DIR[,DIR...]", help="official BC datasets (BC_FORMAT.md)")
     a.add_argument("--bc-coef", type=float, default=0.0)
+    a.add_argument("--bc-coef-final", type=float, default=None, help="linear: value after --bc-decay-updates; exp: floor")
+    a.add_argument("--bc-decay-mode", default="linear", choices=("linear", "exp"))
+    a.add_argument("--bc-decay-updates", type=int, default=0)
+    a.add_argument("--bc-decay-rate", type=float, default=0.999, help="exp mode: factor per policy update")
     a.add_argument("--goal-head-coef", type=float, default=0.0)
     a.add_argument("--bc-batch-seqs", type=int, default=8)
-    a.add_argument("--bc-seq-len", type=int, default=32)
+    a.add_argument("--bc-seq-len", type=int, default=64)
+    a.add_argument("--bc-burn-in", type=int, default=16)
+    a.add_argument("--bc-mode", default="window", choices=("window", "stream"))
     ns = a.parse_args(argv)
     if (ns.bc_coef > 0 or ns.goal_head_coef > 0) and not ns.bc_data:
         a.error("--bc-coef / --goal-head-coef need --bc-data")
+    if ns.bc_coef_final is None:
+        ns.bc_coef_final = ns.bc_coef
     if ns.goal_head_coef > 0 and not ns.bc_coef > 0:
         a.error("--goal-head-coef is added inside the BC term (scaled by --bc-coef): give --bc-coef > 0 too")
     if ns.init_from and ns.resume:
@@ -144,13 +156,15 @@ def main(argv: list[str] | None = None) -> int:
         from agent.official_config import OfficialModelConfig
         from .trainer import OfficialRunConfig, OfficialTrainer
         ppo = dataclasses.replace(PPOConfig(), rollout_len=ns.rollout_len, epochs=ns.epochs, lr=ns.lr,
-                                  entropy_coef=ns.entropy_coef, kl_stop=ns.kl_stop,
+                                  entropy_coef=ns.entropy_coef, kl_stop=ns.kl_stop, clip=ns.clip,
+                                  value_warmup_updates=ns.value_warmup_updates,
+                                  lr_warmup_updates=ns.lr_warmup_updates,
                                   num_minibatches=ns.minibatches or default_minibatches(n_envs, PPOConfig().num_minibatches))
         run = OfficialRunConfig(seed=ns.seed, num_workers=ns.workers, envs_per_worker=ns.envs_per_worker,
                                 torch_threads=ns.torch_threads, device=ns.device, ppo=ppo,
                                 shaping=env_cfg.shaping, bundle_id=ns.bundle, ticks_min=ns.ticks_min,
-                                ticks_max=ns.ticks_max, bc_coef=ns.bc_coef, bc_goal_coef=ns.goal_head_coef,
-                                bc_batch_seqs=ns.bc_batch_seqs, bc_seq_len=ns.bc_seq_len, init_from=ns.init_from)
+                                ticks_max=ns.ticks_max, bc=_bc_config(ns), bc_burn_in=ns.bc_burn_in,
+                                bc_mode=ns.bc_mode, init_from=ns.init_from, min_free_gb=ns.min_free_gb)
         model_cfg = OfficialModelConfig()
         if blob is not None:
             model_cfg = OfficialModelConfig(**_tuples(json.loads(blob["model_config_json"])))
@@ -163,7 +177,11 @@ def main(argv: list[str] | None = None) -> int:
         if ns.bc_data:
             from .bc_data import BCSampler, load_dataset
             eps = [e for d in ns.bc_data.split(",") if d.strip() for e in load_dataset(d.strip())]
-            trainer.attach_bc(BCSampler(eps, ns.bc_seq_len, ns.bc_batch_seqs, ns.seed + 4, trainer.device))
+            trainer.attach_bc(BCSampler(eps, ns.bc_seq_len, ns.bc_batch_seqs, ns.seed + 4, trainer.device,
+                                        burn_in=ns.bc_burn_in, mode=ns.bc_mode))
+            if ns.goal_head_coef > 0 and not any("goal_mode" in e for e in eps):
+                print("refusing --goal-head-coef: no episode in --bc-data carries goal_mode", file=sys.stderr)
+                return 8
             print(f"bc data: {len(eps)} episodes, {sum(len(e['action']) for e in eps)} steps")
         if blob is not None:
             trainer.load_state_dict(blob["trainer"])
@@ -177,6 +195,16 @@ def main(argv: list[str] | None = None) -> int:
         if venv is not None:
             venv.close()
     return rc
+
+
+def _bc_config(ns: argparse.Namespace) -> Any:
+    from configs.train_config import BCAuxConfig
+    if not ns.bc_data:
+        return BCAuxConfig()
+    dirs = tuple(os.path.abspath(d.strip()) for d in ns.bc_data.split(",") if d.strip())
+    return BCAuxConfig(data_dirs=dirs, coef=ns.bc_coef, coef_final=ns.bc_coef_final, decay_mode=ns.bc_decay_mode,
+                       decay_updates=ns.bc_decay_updates, decay_rate=ns.bc_decay_rate, batch_seqs=ns.bc_batch_seqs,
+                       seq_len=ns.bc_seq_len, goal_coef=ns.goal_head_coef)
 
 
 def _tuples(d: dict) -> dict:
@@ -233,8 +261,11 @@ def _loop(trainer: Any, venv: Any, run_dir: str, ns: argparse.Namespace, model_c
                     ef.write(json.dumps(rec) + "\n")
                 ef.flush()
                 trainer.pending = []
-                log(f"update {trainer.update_idx}: sample {stats['sample_dps']:.0f} dec/s, kl {stats['approx_kl']:.4f}, "
-                    f"ent {stats['entropy']:.3f}, exit {stats.get('recent_exit', float('nan')):.3f}, "
+                log(f"update {trainer.update_idx}: sample {stats['sample_dps']:.0f} dec/s, kl {stats.get('approx_kl', float('nan')):.4f}, "
+                    f"clip {stats.get('clipfrac', float('nan')):.3f}, vloss {stats.get('v_loss', float('nan')):.4f}, "
+                    f"bc {stats.get('bc_loss', float('nan')):.4f} x{stats.get('bc_coef', 0.0):.3f}, "
+                    f"warm {int(stats.get('value_warmup_active', 0))}, "
+                    f"ent {stats.get('entropy', float('nan')):.3f}, exit {stats.get('recent_exit', float('nan')):.3f}, "
                     f"yard {stats.get('recent_yardstick', float('nan')):.2f}, rss {stats['tree_rss_gb']:.2f} GiB, "
                     f"free {stats['free_ram_gb']:.2f} GiB")
                 now = time.time()

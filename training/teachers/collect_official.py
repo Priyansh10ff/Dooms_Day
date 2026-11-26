@@ -72,6 +72,7 @@ class OffConfig:
     keep_failures: bool = False
     batches: tuple[int, ...] = ()      # restrict to these generator batches (() = all)
     map_ids: tuple[str, ...] = ()
+    stage_maps: tuple[tuple[str, int], ...] = ()   # per-stage map cap, overrides maps_per_stage
 
 
 def train_maps(stages: tuple[str, ...], batches: tuple[int, ...] = ()) -> list[tuple[str, str]]:
@@ -84,7 +85,7 @@ def train_maps(stages: tuple[str, ...], batches: tuple[int, ...] = ()) -> list[t
             continue
         if batches:
             rec = _record(mid)
-            if rec.get("batch") not in batches:
+            if (rec.get("batch") or 1) not in batches:      # batch 1 records carry no batch
                 continue
         out.append((mid, st))
     return sorted(out)
@@ -117,13 +118,15 @@ def _record(map_id: str) -> dict:
 
 def make_jobs(cfg: OffConfig) -> list[OffJob]:
     maps = [m for m in train_maps(cfg.stages, cfg.batches) if not cfg.map_ids or m[0] in cfg.map_ids]
-    if cfg.maps_per_stage:
+    caps = dict(cfg.stage_maps)
+    if cfg.maps_per_stage or caps:
         rng = random.Random(cfg.seed)
         sel = []
         for st in cfg.stages:
             ms = [m for m in maps if m[1] == st]
             rng.shuffle(ms)
-            sel += sorted(ms[:cfg.maps_per_stage])
+            n = caps.get(st, cfg.maps_per_stage) or len(ms)
+            sel += sorted(ms[:n])
         maps = sel
     jobs, n = [], 0
     for e in range(cfg.episodes_per_map):
@@ -374,10 +377,13 @@ def parse_args(argv=None) -> OffConfig:
     ap.add_argument("--keep-failures", action="store_true")
     ap.add_argument("--batches", nargs="*", type=int, default=[])
     ap.add_argument("--map-ids", nargs="*", default=[])
+    ap.add_argument("--stage-maps", nargs="*", default=[], metavar="STAGE=N",
+                    help="per-stage map cap, e.g. S2=150 (overrides --maps-per-stage)")
     a = ap.parse_args(argv)
+    stage_maps = tuple((k, int(v)) for k, v in (x.split("=") for x in a.stage_maps))
     return OffConfig(a.teacher, tuple(a.stages), a.maps_per_stage, a.episodes_per_map, a.episode_ticks,
                      a.noise, a.burst_max, a.clean_every, a.workers, a.seed, a.out, not a.no_save,
-                     a.keep_failures, tuple(a.batches), tuple(a.map_ids))
+                     a.keep_failures, tuple(a.batches), tuple(a.map_ids), stage_maps)
 
 
 def main(argv=None) -> int:

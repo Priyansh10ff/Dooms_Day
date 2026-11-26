@@ -28,7 +28,7 @@ import torch
 
 from agent.distributions import FactorizedCategorical
 from agent.official_model import OBS_KEYS, TORCH_DTYPES, OfficialPolicy, build_official_policy, to_tensors
-from configs.train_config import PPOConfig
+from configs.train_config import BCAuxConfig, PPOConfig
 from train.gae import compute_gae
 from train.running_stats import ReturnScale
 
@@ -48,11 +48,13 @@ class OfficialRunConfig:
     bundle_id: str = "train-all-b3"
     ticks_min: int = 2100
     ticks_max: int = 4200
-    bc_coef: float = 0.0                 # imitation auxiliary loss weight (0 = off)
-    bc_goal_coef: float = 0.0            # sub-goal head CE weight on BC goal_mode labels
-    bc_batch_seqs: int = 8
-    bc_seq_len: int = 32
+    # Imitation auxiliary loss: coef schedule over POLICY updates (after the value warm-up,
+    # during which it is off) exactly as train/bc_aux.coef_at; goal_coef rides inside it.
+    bc: BCAuxConfig = field(default_factory=BCAuxConfig)
+    bc_burn_in: int = 16
+    bc_mode: str = "window"
     init_from: str | None = None
+    min_free_gb: float = 1.5
 
     @property
     def num_envs(self) -> int:
@@ -139,6 +141,7 @@ class OfficialTrainer:
         self.pending: list[dict] = []
         self.recent: list[dict] = []
         self.bc = None
+        self.last_stale = 0
         self.restart_episodes(run.seed)
 
     def attach_bc(self, sampler: Any) -> None:
@@ -216,9 +219,50 @@ class OfficialTrainer:
         self.recent = self.recent[-200:]
         return ro
 
+    # ------------------------------------------------------------ schedules
+    @property
+    def policy_update_idx(self) -> int:
+        """Index of the next update counted from the end of the value warm-up (negative during it)."""
+        return self.update_idx - self.ppo.value_warmup_updates
+
+    @property
+    def in_value_warmup(self) -> bool:
+        return self.update_idx < self.ppo.value_warmup_updates
+
+    def lr_now(self) -> float:
+        n, k = self.ppo.lr_warmup_updates, self.policy_update_idx
+        return self.ppo.lr * (min((k + 1) / n, 1.0) if (n and k >= 0) else 1.0)
+
+    def bc_coef_now(self) -> float:
+        from train.bc_aux import coef_at
+        if self.bc is None or not self.run.bc.enabled or self.in_value_warmup:
+            return 0.0
+        return coef_at(self.run.bc, self.policy_update_idx)
+
+    def _freeze_for_warmup(self, freeze: bool) -> None:
+        from train.trainer import WARMUP_TRAINABLE_PREFIXES
+        for name, prm in self.model.named_parameters():
+            if not name.startswith(WARMUP_TRAINABLE_PREFIXES):
+                prm.requires_grad_(not freeze)
+
     # ------------------------------------------------------------ update
     def update(self, ro: Rollout) -> dict[str, float]:
+        warm = self.in_value_warmup
+        if warm:
+            self._freeze_for_warmup(True)
+        try:
+            return self._update(ro, warm)
+        finally:
+            if warm:
+                self._freeze_for_warmup(False)
+
+    def _update(self, ro: Rollout, warm: bool) -> dict[str, float]:
         p = self.ppo
+        lr = self.lr_now()
+        for g in self.optimizer.param_groups:
+            g["lr"] = lr
+        bc_coef = self.bc_coef_now()
+        pls = 0.0 if warm else 1.0
         adv, ret = compute_gae(ro.rewards, ro.values, ro.last_value, ro.terminated, ro.truncated,
                                ro.bootstrap_value, ro.valid, p.gamma, p.gae_lambda)
         self.scale.update(ret[ro.valid])
@@ -252,13 +296,16 @@ class OfficialTrainer:
                 if p.kl_stop > 0 and count > 0 and kl > p.kl_stop:
                     stop = True
                     break
-                loss = pg - p.entropy_coef * ent + p.value_coef * vl
-                stats = {"pg_loss": float(pg), "v_loss": float(vl), "entropy": float(ent), "approx_kl": kl}
+                loss = pls * (pg - p.entropy_coef * ent) + p.value_coef * vl
+                with torch.no_grad():
+                    cf = float(_masked_mean(((ratio - 1.0).abs() > p.clip).float(), valid))
+                stats = {"pg_loss": float(pg.detach()), "v_loss": float(vl.detach()), "entropy": float(ent.detach()),
+                         "approx_kl": kl, "clipfrac": cf}
                 for h in range(ent_h.shape[-1]):
                     stats[f"entropy_head{h}"] = float(_masked_mean(ent_h[..., h].detach(), valid))
-                if self.bc is not None and (self.run.bc_coef > 0 or self.run.bc_goal_coef > 0):
-                    bc_loss, bc_stats = self.bc.loss(self.model, self.run.bc_goal_coef)
-                    loss = loss + self.run.bc_coef * bc_loss
+                if bc_coef > 0.0:
+                    bc_loss, bc_stats = self.bc.loss(self.model, self.run.bc.goal_coef)
+                    loss = loss + bc_coef * bc_loss
                     stats.update(bc_stats)
                 self.optimizer.zero_grad(set_to_none=True)
                 loss.backward()
@@ -276,6 +323,10 @@ class OfficialTrainer:
             out_stats["explained_variance"] = 1.0 - float((r - v).var()) / var_r if var_r > 0 else float("nan")
         out_stats["return_scale"] = self.scale.scale
         out_stats["kl_stopped"] = 1.0 if stop else 0.0
+        out_stats["lr"] = lr
+        out_stats["bc_coef"] = bc_coef
+        out_stats["value_warmup_active"] = 1.0 if warm else 0.0
+        out_stats["minibatches_stepped"] = float(count)
         self.update_idx += 1
         self.decisions_done += ro.rewards.shape[0] * ro.rewards.shape[1]
         return out_stats

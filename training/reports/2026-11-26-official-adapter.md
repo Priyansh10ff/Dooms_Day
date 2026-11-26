@@ -84,3 +84,51 @@ Evaluator smoke on val S0-val-500001 (random and smoke checkpoint, 2100 tics): r
 `initial_state(B, device)`, `step(obs, h, episode_start) -> (out, h)`,
 `forward_sequence(obs (T,B,..), h0, episode_start (T,B)) -> (out, h)`, `out.logits` (6 heads),
 `out.value_ext`, `out.goal_logits` (BC goal term only), `agent.official_model.to_tensors / OBS_KEYS / TORCH_DTYPES`.
+
+## Addendum 16:20: run-ready safety settings, BC windows, averaging
+
+Trainer and entry point, `train.run_doom --env official` (`official/trainer.py`, `official/run.py`):
+- `--value-warmup-updates N`: for the first N updates the policy-gradient and entropy terms are multiplied by 0. Everything except `value_ext.`, `value_int.` and `aux_*` is frozen (same prefixes as `train.trainer.WARMUP_TRAINABLE_PREFIXES`), and BC is off.
+- `--lr-warmup-updates N`: linear warm-up over policy updates, (k+1)/N.
+- `--clip`, `--ppo-epochs`, `--kl-stop`, `--entropy-coef`.
+- BC auxiliary loss: `--bc-coef`, `--bc-coef-final`, `--bc-decay-mode linear|exp`, `--bc-decay-updates`, `--bc-decay-rate`. The schedule is `train.bc_aux.coef_at` over policy updates.
+- BC window settings: `--bc-seq-len` (default 64), `--bc-burn-in` (default 16), `--bc-mode window|stream`.
+- `--goal-head-coef`: rides inside the BC term. It is refused when no BC episode carries `goal_mode`.
+- Checkpointing and limits: `--checkpoint-every-updates N` writes numbered `checkpoint_uNNNNNN.pt`; `--max-seconds`; below-normal priority.
+- Memory guard: saves and stops at `--min-free-gb` (default now 1.5) or at the tree RSS cap.
+- Per-update log and metrics: kl, clipfrac, entropy (total and per head), v_loss, bc_loss, bc_goal_loss, bc_coef, lr, value_warmup_active, minibatches_stepped.
+
+Smoke with all flags at once (`--value-warmup-updates 2 --lr-warmup-updates 2 --clip 0.15 --ppo-epochs 2 --kl-stop 0.05 --bc-coef 0.5 --bc-coef-final 0.1 --bc-decay-mode exp --bc-decay-rate 0.9 --goal-head-coef 0.1 --checkpoint-every-updates 5`, BC data = 3 recorded random episodes):
+- exit 0 after 50 updates.
+- Warm-up showed on updates 1-2 (warm 1, bc coefficient 0).
+- The BC coefficient then went 0.5, 0.45, 0.405, ... as scheduled.
+- Ten numbered checkpoints were written.
+
+BC (`official/bc_data.py`, `official/bc_train.py`):
+- `BCSampler` has two modes:
+  - window: the burn-in steps run under no_grad, only to warm the GRU; the loss is on the next `seq_len` steps.
+  - stream: slots walk whole episodes, with the state carried between batches (detached).
+- `episode_loss` is the comparison metric: whole held-back episodes, each from a zero state, which is the deployment condition.
+- `bc_train` saves in the trainer blob layout, so `agent/export_submission.py` reads it. New flags: `--mode`, `--burn-in`. Defaults: window, 64 steps, 16 burn-in.
+
+Averaging:
+- `python -m official.average --out avg.pt ckpt1 ckpt2 ...` takes a uniform mean of float tensors.
+- It refuses inputs with a different model config or different keys, shapes or dtypes.
+- Its output is weights-only trainer layout.
+- Two checks passed: `agent.export_submission --checkpoint avg.pt` exported, and so did a raw PPO checkpoint (exporter uses torch.load weights_only=True).
+
+Tests: `tests/test_official_port.py` 19 passed. The new tests cover:
+- the value warm-up moves only value/aux weights, and the policy moves after it;
+- the LR warm-up and the exp BC schedule with its floor;
+- burn-in masking and streamed episode starts;
+- averaging plus export.
+
+BC mode measurement (16:20). Data: the teacher agent's `data/teacher/off_v1_route` while it was still being collected, first 400 files, no index yet. The last 40 files (about 10 maps at 4 episodes per map) were held back. Setup: 300 Adam steps, batch 16, lr 3e-4, goal coefficient 0.1, one seed. Metric: CE on whole held-back episodes, each starting from a zero state.
+
+| Variant | Time | Held-back CE |
+|---|---|---|
+| window L32, no burn-in | 35 s | 1.299 |
+| window L64, burn-in 16 | 79 s | **1.120** |
+| stream L64 | 75 s | 1.138 |
+
+Window L64 with burn-in 16 stays the default; stream is a close second. These are short runs with one seed, and L32 saw half the steps of the other two.

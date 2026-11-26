@@ -1,0 +1,750 @@
+{
+ "config": {
+  "teacher": "explore",
+  "stages": [
+   "S0",
+   "S1",
+   "S2",
+   "S3"
+  ],
+  "maps_per_stage": 25,
+  "episodes_per_map": 1,
+  "episode_ticks": 4200,
+  "noise": 0.0,
+  "burst_max": 3,
+  "clean_every": 0,
+  "workers": 1,
+  "seed": 0,
+  "out": "reports/teachers_official/gate_explore",
+  "save": false,
+  "keep_failures": false,
+  "batches": [],
+  "map_ids": []
+ },
+ "jobs": 100,
+ "episodes": 100,
+ "wall_s": 862.8,
+ "errors": [],
+ "by_stage": {
+  "S0": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 638.0,
+   "kills": 0,
+   "decisions": 3985,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S1": {
+   "episodes": 25,
+   "exit": 24,
+   "exit_rate": 0.96,
+   "deaths": 0,
+   "timeouts": 1,
+   "exit_within_cap": {
+    "2100": 19,
+    "3150": 24,
+    "4200": 24
+   },
+   "mean_tic_exit": 1286.0,
+   "kills": 0,
+   "decisions": 8768,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S2": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 10,
+    "3150": 22,
+    "4200": 25
+   },
+   "mean_tic_exit": 2129.0,
+   "kills": 0,
+   "decisions": 13308,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S3": {
+   "episodes": 25,
+   "exit": 21,
+   "exit_rate": 0.84,
+   "deaths": 0,
+   "timeouts": 4,
+   "exit_within_cap": {
+    "2100": 4,
+    "3150": 13,
+    "4200": 21
+   },
+   "mean_tic_exit": 2886.0,
+   "kills": 166,
+   "decisions": 19349,
+   "saved": 0,
+   "decisions_saved": 0
+  }
+ },
+ "by_stage_clean": {
+  "S0": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 638.0,
+   "kills": 0,
+   "decisions": 3985,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S1": {
+   "episodes": 25,
+   "exit": 24,
+   "exit_rate": 0.96,
+   "deaths": 0,
+   "timeouts": 1,
+   "exit_within_cap": {
+    "2100": 19,
+    "3150": 24,
+    "4200": 24
+   },
+   "mean_tic_exit": 1286.0,
+   "kills": 0,
+   "decisions": 8768,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S2": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 10,
+    "3150": 22,
+    "4200": 25
+   },
+   "mean_tic_exit": 2129.0,
+   "kills": 0,
+   "decisions": 13308,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S3": {
+   "episodes": 25,
+   "exit": 21,
+   "exit_rate": 0.84,
+   "deaths": 0,
+   "timeouts": 4,
+   "exit_within_cap": {
+    "2100": 4,
+    "3150": 13,
+    "4200": 21
+   },
+   "mean_tic_exit": 2886.0,
+   "kills": 166,
+   "decisions": 19349,
+   "saved": 0,
+   "decisions_saved": 0
+  }
+ },
+ "failures": [
+  {
+   "map_id": "S1-train-120125",
+   "stage": "S1",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 0,
+   "anchors": 1,
+   "anchor_kind": "spin",
+   "final_pos": [
+    107,
+    608
+   ],
+   "events": [
+    [
+     118,
+     "a1:align"
+    ],
+    [
+     118,
+     "a1:press:door4"
+    ],
+    [
+     119,
+     "a1:push"
+    ],
+    [
+     129,
+     "a1:done"
+    ],
+    [
+     131,
+     "goal:frontier:resolved"
+    ],
+    [
+     132,
+     "goal:frontier/(3, 32)"
+    ],
+    [
+     132,
+     "goal:frontier:resolved"
+    ],
+    [
+     133,
+     "goal:frontier/(4, 33)"
+    ],
+    [
+     133,
+     "goal:frontier:resolved"
+    ],
+    [
+     134,
+     "goal:frontier/(4, 34)"
+    ],
+    [
+     134,
+     "goal:frontier:resolved"
+    ],
+    [
+     135,
+     "goal:frontier/(2, 33)"
+    ],
+    [
+     142,
+     "goal:frontier:resolved"
+    ],
+    [
+     143,
+     "goal:frontier/(2, 32)"
+    ],
+    [
+     144,
+     "goal:frontier:resolved"
+    ],
+    [
+     145,
+     "goal:frontier/(6, 33)"
+    ],
+    [
+     149,
+     "goal:frontier:resolved"
+    ],
+    [
+     150,
+     "goal:frontier/(6, 32)"
+    ],
+    [
+     150,
+     "goal:frontier:resolved"
+    ],
+    [
+     151,
+     "goal:frontier/(7, 32)"
+    ],
+    [
+     151,
+     "goal:frontier:resolved"
+    ],
+    [
+     152,
+     "goal:frontier/(1, 32)"
+    ],
+    [
+     159,
+     "goal:frontier:resolved"
+    ],
+    [
+     160,
+     "blacklist:clear"
+    ],
+    [
+     160,
+     "goal:spin"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-180022",
+   "stage": "S3",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 0,
+   "anchors": 1,
+   "anchor_kind": "door",
+   "final_pos": [
+    1560,
+    -444
+   ],
+   "events": [
+    [
+     861,
+     "a0:push"
+    ],
+    [
+     880,
+     "a0:done"
+    ],
+    [
+     880,
+     "a0:push"
+    ],
+    [
+     899,
+     "a0:done"
+    ],
+    [
+     899,
+     "a0:push"
+    ],
+    [
+     919,
+     "a0:done"
+    ],
+    [
+     919,
+     "a0:push"
+    ],
+    [
+     939,
+     "a0:done"
+    ],
+    [
+     939,
+     "a0:push"
+    ],
+    [
+     948,
+     "a0:approach"
+    ],
+    [
+     954,
+     "a0:align"
+    ],
+    [
+     954,
+     "a0:press:door25"
+    ],
+    [
+     955,
+     "a0:push"
+    ],
+    [
+     967,
+     "a0:done"
+    ],
+    [
+     967,
+     "a0:push"
+    ],
+    [
+     985,
+     "a0:done"
+    ],
+    [
+     985,
+     "a0:push"
+    ],
+    [
+     1005,
+     "a0:done"
+    ],
+    [
+     1005,
+     "a0:push"
+    ],
+    [
+     1015,
+     "a0:approach"
+    ],
+    [
+     1020,
+     "a0:align"
+    ],
+    [
+     1020,
+     "a0:press:door25"
+    ],
+    [
+     1021,
+     "a0:push"
+    ],
+    [
+     1035,
+     "a0:done"
+    ],
+    [
+     1035,
+     "a0:push"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-180079",
+   "stage": "S3",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 0,
+   "anchors": 2,
+   "anchor_kind": "door",
+   "final_pos": [
+    -885,
+    -129
+   ],
+   "events": [
+    [
+     987,
+     "combat:target:Demon18"
+    ],
+    [
+     1009,
+     "a0:done"
+    ],
+    [
+     1015,
+     "goal:frontier:resolved"
+    ],
+    [
+     1016,
+     "goal:frontier/(16, 24)"
+    ],
+    [
+     1016,
+     "goal:frontier:resolved"
+    ],
+    [
+     1017,
+     "goal:frontier/(16, 19)"
+    ],
+    [
+     1021,
+     "goal:frontier:resolved"
+    ],
+    [
+     1022,
+     "goal:frontier/(16, 18)"
+    ],
+    [
+     1022,
+     "goal:frontier:resolved"
+    ],
+    [
+     1023,
+     "goal:frontier/(17, 18)"
+    ],
+    [
+     1023,
+     "goal:frontier:resolved"
+    ],
+    [
+     1024,
+     "goal:frontier/(18, 17)"
+    ],
+    [
+     1024,
+     "goal:frontier:resolved"
+    ],
+    [
+     1025,
+     "goal:frontier/(19, 15)"
+    ],
+    [
+     1025,
+     "goal:frontier:resolved"
+    ],
+    [
+     1026,
+     "goal:frontier/(21, 13)"
+    ],
+    [
+     1026,
+     "goal:frontier:resolved"
+    ],
+    [
+     1027,
+     "goal:frontier/(25, 12)"
+    ],
+    [
+     1027,
+     "goal:frontier:resolved"
+    ],
+    [
+     1028,
+     "goal:frontier/(27, 12)"
+    ],
+    [
+     1028,
+     "goal:frontier:resolved"
+    ],
+    [
+     1029,
+     "goal:doorf/28"
+    ],
+    [
+     1040,
+     "a0:align"
+    ],
+    [
+     1040,
+     "a0:press:door30"
+    ],
+    [
+     1041,
+     "a0:push"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-180098",
+   "stage": "S3",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 0,
+   "anchors": 2,
+   "anchor_kind": "door",
+   "final_pos": [
+    22,
+    -332
+   ],
+   "events": [
+    [
+     945,
+     "a0:approach"
+    ],
+    [
+     951,
+     "a0:press:door25"
+    ],
+    [
+     952,
+     "a0:push"
+    ],
+    [
+     962,
+     "a0:done"
+    ],
+    [
+     962,
+     "a0:push"
+    ],
+    [
+     981,
+     "a0:done"
+    ],
+    [
+     981,
+     "a0:push"
+    ],
+    [
+     1000,
+     "a0:done"
+    ],
+    [
+     1000,
+     "a0:push"
+    ],
+    [
+     1020,
+     "a0:done"
+    ],
+    [
+     1020,
+     "a0:push"
+    ],
+    [
+     1022,
+     "goal:lockdoor:timeout"
+    ],
+    [
+     1023,
+     "goal:frontier/(82, 9)"
+    ],
+    [
+     1028,
+     "goal:frontier:resolved"
+    ],
+    [
+     1029,
+     "goal:frontier/(83, 9)"
+    ],
+    [
+     1030,
+     "goal:frontier:resolved"
+    ],
+    [
+     1031,
+     "goal:frontier/(83, 8)"
+    ],
+    [
+     1031,
+     "goal:frontier:resolved"
+    ],
+    [
+     1032,
+     "goal:frontier/(84, 8)"
+    ],
+    [
+     1032,
+     "goal:frontier:resolved"
+    ],
+    [
+     1033,
+     "goal:frontier/(90, 18)"
+    ],
+    [
+     1040,
+     "goal:frontier:resolved"
+    ],
+    [
+     1041,
+     "goal:frontier/(95, 18)"
+    ],
+    [
+     1041,
+     "goal:frontier:resolved"
+    ],
+    [
+     1042,
+     "goal:doorf/27"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-180141",
+   "stage": "S3",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 0,
+   "anchors": 1,
+   "anchor_kind": "frontier",
+   "final_pos": [
+    -1836,
+    1949
+   ],
+   "events": [
+    [
+     1006,
+     "goal:frontier:resolved"
+    ],
+    [
+     1007,
+     "goal:frontier/(50, 55)"
+    ],
+    [
+     1008,
+     "goal:frontier:resolved"
+    ],
+    [
+     1009,
+     "goal:frontier/(49, 55)"
+    ],
+    [
+     1010,
+     "goal:frontier:resolved"
+    ],
+    [
+     1011,
+     "goal:frontier/(54, 57)"
+    ],
+    [
+     1020,
+     "goal:frontier:resolved"
+    ],
+    [
+     1021,
+     "goal:frontier/(54, 59)"
+    ],
+    [
+     1021,
+     "goal:frontier:resolved"
+    ],
+    [
+     1022,
+     "goal:frontier/(54, 62)"
+    ],
+    [
+     1022,
+     "goal:frontier:resolved"
+    ],
+    [
+     1023,
+     "goal:frontier/(54, 64)"
+    ],
+    [
+     1024,
+     "goal:frontier:resolved"
+    ],
+    [
+     1025,
+     "goal:frontier/(55, 64)"
+    ],
+    [
+     1037,
+     "combat:target:ShotgunGuy19"
+    ],
+    [
+     1037,
+     "goal:frontier:resolved"
+    ],
+    [
+     1042,
+     "goal:frontier/(52, 64)"
+    ],
+    [
+     1046,
+     "goal:frontier:resolved"
+    ],
+    [
+     1047,
+     "goal:frontier/(51, 64)"
+    ],
+    [
+     1047,
+     "goal:frontier:resolved"
+    ],
+    [
+     1048,
+     "goal:frontier/(50, 65)"
+    ],
+    [
+     1048,
+     "goal:frontier:resolved"
+    ],
+    [
+     1049,
+     "goal:frontier/(50, 66)"
+    ],
+    [
+     1049,
+     "goal:frontier:resolved"
+    ],
+    [
+     1050,
+     "goal:frontier/(49, 67)"
+    ]
+   ]
+  }
+ ]
+}

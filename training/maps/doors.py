@@ -34,6 +34,9 @@ class DoorSpec:
     a1: float
     lo: float
     hi: float
+    # True for a switch / walk-over door (batch 4): no USE special on its faces, USE on it
+    # does nothing. Defaulted, so tables of older maps are unchanged.
+    remote: bool = False
 
     def local(self, x: float, y: float) -> tuple[float, float]:
         """(along, lateral) coordinates of a point in this door's frame."""
@@ -62,9 +65,9 @@ def door_specs(m: dict) -> tuple[DoorSpec, ...]:
             if (verts[ld.v1][0] == verts[ld.v2][0]) != vertical:
                 raise ValueError(f"door sector {sec}: door faces are not parallel")
         if vertical:
-            out.append(DoorSpec(sec, AXIS_X, float(min(xs)), float(max(xs)), float(min(ys)), float(max(ys))))
+            out.append(DoorSpec(sec, AXIS_X, float(min(xs)), float(max(xs)), float(min(ys)), float(max(ys)), sec in remote))
         else:
-            out.append(DoorSpec(sec, AXIS_Y, float(min(ys)), float(max(ys)), float(min(xs)), float(max(xs))))
+            out.append(DoorSpec(sec, AXIS_Y, float(min(ys)), float(max(ys)), float(min(xs)), float(max(xs)), sec in remote))
     return tuple(out)
 
 

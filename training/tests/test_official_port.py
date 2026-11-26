@@ -3,6 +3,7 @@ trainer plumbing, run_doom dispatch. Engine tests skip when free RAM is low."""
 from __future__ import annotations
 
 import dataclasses
+import json
 import itertools
 
 import gymnasium as gym
@@ -291,3 +292,94 @@ def test_bc_dataset_roundtrip_and_bc_train(tmp_path) -> None:
     (d / "index.jsonl").write_text("\n".join(_json.dumps(r) for r in rows) + "\n")
     with pytest.raises(BCFormatError):
         load_dataset(str(d))
+
+
+# ------------------------------------------------------------------ 17:45 additions
+def _trainer_with(ppo_over: dict, bc=None, n: int = 2):
+    from agent.official_config import OfficialModelConfig
+    from configs.train_config import PPOConfig
+    from official.trainer import OfficialRunConfig, OfficialTrainer
+    from train.vec_env import SyncVecEnv
+    venv = SyncVecEnv([lambda: FakeOfficialEnv(5) for _ in range(n)])
+    cfg = OfficialModelConfig(ray_conv_channels=(8,), ray_dim=16, entity_token_dim=16, entity_mlp_hidden=16,
+                              vitals_hidden=8, vitals_dim=8, fusion_dim=32, core_hidden=32)
+    ppo = dataclasses.replace(PPOConfig(), rollout_len=8, num_minibatches=2, epochs=1, **ppo_over)
+    run = OfficialRunConfig(seed=0, ppo=ppo, torch_threads=1, **({"bc": bc} if bc is not None else {}))
+    return OfficialTrainer(venv, cfg, run)
+
+
+def test_value_warmup_moves_only_value_and_aux() -> None:
+    import torch
+    tr = _trainer_with({"value_warmup_updates": 1})
+    before = {k: v.clone() for k, v in tr.model.state_dict().items()}
+    st = tr.update(tr.collect())
+    after = {k: v.clone() for k, v in tr.model.state_dict().items()}
+    assert st["value_warmup_active"] == 1.0
+    assert not torch.equal(before["value_ext.weight"], after["value_ext.weight"])
+    for k in before:
+        if not k.startswith(("value_ext.", "value_int.", "aux_")):
+            assert torch.equal(before[k], after[k]), k
+    assert all(p.requires_grad for p in tr.model.parameters())     # unfrozen again
+    st2 = tr.update(tr.collect())
+    assert st2["value_warmup_active"] == 0.0 and not torch.equal(after["policy_heads.0.weight"],
+                                                               tr.model.state_dict()["policy_heads.0.weight"])
+
+
+def test_lr_warmup_and_bc_exp_schedule(tmp_path) -> None:
+    from configs.train_config import BCAuxConfig
+    from official.bc_data import BCSampler
+    bc = BCAuxConfig(data_dirs=(str(tmp_path),), coef=1.0, coef_final=0.2, decay_mode="exp", decay_rate=0.5,
+                     goal_coef=0.1)
+    tr = _trainer_with({"value_warmup_updates": 1, "lr_warmup_updates": 2, "lr": 1e-3}, bc=bc)
+    tr.attach_bc(BCSampler([_episode(20)], 4, 2, seed=0, device="cpu", burn_in=2))
+    seen = []
+    for _ in range(4):
+        st = tr.update(tr.collect())
+        seen.append((round(st["lr"], 6), round(st["bc_coef"], 4)))
+    assert seen == [(1e-3, 0.0), (5e-4, 1.0), (1e-3, 0.5), (1e-3, 0.25)]
+    st = tr.update(tr.collect())
+    assert st["bc_coef"] == pytest.approx(0.2) and "bc_loss" in st and "clipfrac" in st
+
+
+def test_bc_sampler_burn_in_and_stream() -> None:
+    from official.bc_data import BCSampler
+    eps = [_episode(30), _episode(7)]
+    s = BCSampler(eps, 8, 3, seed=0, device="cpu", burn_in=4)
+    obs, lab, goal, valid, start = s.batch()
+    assert obs["rays_dist"].shape == (12, 3, 64) and not valid[:4].any() and start.sum(0).tolist() == [1, 1, 1]
+    st = BCSampler(eps, 8, 2, seed=0, device="cpu", mode="stream")
+    seen_starts = 0
+    for _ in range(6):
+        _, _, _, v, sb = st.stream_batch()
+        assert v.all()
+        seen_starts += int(sb.sum())
+    assert seen_starts >= 2       # whole episodes streamed; starts only at true episode starts
+    from agent.official_config import OfficialModelConfig
+    from agent.official_model import build_official_policy
+    from official.bc_data import episode_loss
+    m = build_official_policy(OfficialModelConfig(), 0)
+    l, _ = st.loss(m, 0.0)
+    assert st._h is not None and np.isfinite(episode_loss(m, eps))
+
+
+def test_average_and_export(tmp_path) -> None:
+    import torch
+    from agent.export_submission import load_source
+    from agent.official_config import OfficialModelConfig
+    from agent.official_model import build_official_policy
+    from official.average import AverageRefused, average, main as avg_main
+    cfg = OfficialModelConfig()
+    paths = []
+    for i in range(2):
+        m = build_official_policy(cfg, i)
+        p = tmp_path / f"c{i}.pt"
+        torch.save({"trainer": {"model": m.state_dict(), "update_idx": i}, "model_config_json":
+                    json.dumps(dataclasses.asdict(cfg))}, p)
+        paths.append(str(p))
+    out = tmp_path / "avg.pt"
+    assert avg_main(["--out", str(out)] + paths) == 0
+    st, _ = load_source(str(out), None)
+    a, b = torch.load(paths[0])["trainer"]["model"], torch.load(paths[1])["trainer"]["model"]
+    assert torch.allclose(st["value_ext.weight"], (a["value_ext.weight"] + b["value_ext.weight"]) / 2)
+    with pytest.raises(AverageRefused):
+        average(paths[:1])

@@ -59,10 +59,13 @@ def walk(d: DoorSpec, frm: float, to: float, step: float = 16.0) -> list[tuple[f
 
 # ------------------------------------------------------------------ geometry
 def test_door_count_matches_generator_record_on_every_train_map() -> None:
-    paths = sorted(glob.glob(os.path.join(ROOT, "maps", "train", "*.wad")))
-    # Every TRAIN map listed in maps/splits.json (batch 1: 80, batch 2 adds 700).
+    # Every TRAIN map listed in maps/splits.json (follows the splits: batches 1-4 and later),
+    # and no unlisted WAD lying in maps/train/.
     from maps.loader import load_splits
-    assert len(paths) == len(list(load_splits().entries("train")))
+    listed = sorted(os.path.normcase(os.path.join(ROOT, e["file"])) for _, e in load_splits().entries("train"))
+    on_disk = sorted(os.path.normcase(p) for p in glob.glob(os.path.join(ROOT, "maps", "train", "*.wad")))
+    assert listed == on_disk
+    paths = listed
     for p in paths:
         c = json.load(open(p[:-4] + ".json", encoding="utf-8"))["counts"]
         ds = door_specs(load_map(p))

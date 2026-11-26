@@ -43,21 +43,23 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--torch-threads", type=int, default=4)
     a.add_argument("--device", default="cpu")
     a.add_argument("--log-every", type=int, default=100)
+    a.add_argument("--burn-in", type=int, default=16, help="window mode: steps that only warm the GRU")
+    a.add_argument("--mode", default="window", choices=("window", "stream"))
     ns = a.parse_args(argv)
     import torch
     torch.set_num_threads(ns.torch_threads)
     from agent.official_config import OfficialModelConfig
     from agent.official_model import build_official_policy
-    from .bc_data import BCSampler, load_dataset
+    from .bc_data import BCSampler, episode_loss, load_dataset
     eps = [e for d in ns.data.split(",") if d.strip() for e in load_dataset(d.strip())]
     tr, va = split_by_map(eps, ns.val_frac, ns.seed)
     print(f"bc: {len(tr)} train episodes, {len(va)} held-back episodes (by map)")
     cfg = OfficialModelConfig()
     model = build_official_policy(cfg, ns.seed).to(ns.device)
     opt = torch.optim.Adam(model.parameters(), lr=ns.lr, eps=1e-5)
-    s_tr = BCSampler(tr, ns.seq_len, ns.batch_seqs, ns.seed + 1, ns.device)
-    s_va = BCSampler(va, ns.seq_len, ns.batch_seqs, ns.seed + 2, ns.device) if va else None
+    s_tr = BCSampler(tr, ns.seq_len, ns.batch_seqs, ns.seed + 1, ns.device, burn_in=ns.burn_in, mode=ns.mode)
     t0 = time.time()
+    val_loss = float("nan")
     for step in range(1, ns.steps + 1):
         loss, st = s_tr.loss(model, ns.goal_coef)
         opt.zero_grad(set_to_none=True)
@@ -66,15 +68,17 @@ def main(argv: list[str] | None = None) -> int:
         opt.step()
         if step % ns.log_every == 0 or step == ns.steps:
             msg = f"step {step}: train {st['bc_loss']:.4f}"
-            if s_va is not None:
-                with torch.no_grad():
-                    _, sv = s_va.loss(model, 0.0)
-                msg += f" held-back {sv['bc_loss']:.4f}"
+            if va:
+                val_loss = episode_loss(model, va, ns.device)
+                msg += f" held-back whole-episode {val_loss:.4f}"
             print(msg + f" ({time.time() - t0:.0f} s)", flush=True)
     os.makedirs(os.path.dirname(os.path.abspath(ns.out)), exist_ok=True)
-    torch.save({"model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+    # trainer blob layout (agent/export_submission.py, official.evaluate, --init-from read it)
+    torch.save({"trainer": {"model": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                            "update_idx": 0, "decisions_done": 0},
                 "model_config_json": json.dumps(dataclasses.asdict(cfg)), "kind": "official_bc",
-                "data": ns.data, "steps": ns.steps}, ns.out)
+                "bc": json.dumps({"data": ns.data, "steps": ns.steps, "mode": ns.mode, "burn_in": ns.burn_in,
+                                  "seq_len": ns.seq_len, "final_heldback_loss": val_loss if va else None})}, ns.out)
     print(f"saved {ns.out}")
     return 0
 

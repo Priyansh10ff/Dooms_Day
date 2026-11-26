@@ -14,6 +14,22 @@ S3: 153 monsters seen, 2,231 attack labels, 44 next-weapon presses, lowest final
 2 of 25 S3 maps need more than 2100 tics, so a 2100 cap would cut them; every map finished within 3150.
 Route dataset collection started 16:12 (S2 + S3, all train batches 1-3, 4 episodes per map, noise 0.1, clean every 2nd).
 
+## Gate 2: exploration teacher (16:25; same settings, 25 random train maps per stage)
+Source: `reports/teachers_official/gate_explore/summary.json` (100 episodes, 863 s on 1 engine, 0 errors).
+It decides from what the player has seen (frontier exploration, then key / locked door / exit once seen).
+
+| Stage | Exit | Deaths | Timeouts | Exit <= 2100 / 3150 / 4200 tics | Mean tics to exit | Kills |
+|---|---|---|---|---|---|---|
+| S0 | 25/25 | 0 | 0 | 25 / 25 / 25 | 638 | 0 |
+| S1 | 24/25 | 0 | 1 | 19 / 24 / 24 | 1286 | 0 |
+| S2 | 25/25 | 0 | 0 | 10 / 22 / 25 | 2129 | 0 |
+| S3 | 21/25 | 0 | 4 | 4 / 13 / 21 | 2886 | 166 |
+
+Its failures were 1 S1 map (S1-train-120125: no frontier left, spinning) and 4 big batch-3 S3 maps
+(180022, 180079, 180098, 180141), all at the 4200-tic cap. It needs about 2-3x the route teacher's time,
+so on S2/S3 it finishes inside a 2100 cap only 10/25 and 4/25 times.
+Plan: the exploration dataset uses S0, S1 and S2 (failed episodes are not saved).
+
 ## Built (training-only, under training/teachers/)
 - `teachers/official_drive.py`: route teacher (`OfficialRouteTeacher`) and exploration teacher
   (`OfficialExploreTeacher`) driving `doom_env.DoomEnv` with the six spec heads of
