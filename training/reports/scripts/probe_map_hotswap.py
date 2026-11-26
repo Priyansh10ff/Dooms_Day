@@ -26,15 +26,27 @@ def hotswap(env, lump: str) -> None:
     env._last_obs = None
 
 
-def run(env, seed: int, acts: np.ndarray) -> list[dict]:
+def priv_eq(a: dict, b: dict) -> bool:
+    for k in a:
+        x, y = a[k], b[k]
+        if isinstance(x, np.ndarray) or isinstance(y, np.ndarray):
+            if not np.array_equal(np.asarray(x), np.asarray(y)):
+                return False
+        elif x != y:
+            return False
+    return True
+
+
+def run(env, seed: int, acts: np.ndarray) -> tuple[list[dict], list[dict]]:
     obs, _ = env.reset(seed=seed)
-    out = [obs]
+    out, priv = [obs], [env.privileged_state()]
     for a in acts:
         if env._game.is_episode_finished():
             break
         o, *_ = env.step(a)
         out.append(o)
-    return out
+        priv.append(env.privileged_state())
+    return out, priv
 
 
 def same(a: list[dict], b: list[dict]) -> bool:
@@ -54,18 +66,19 @@ def same(a: list[dict], b: list[dict]) -> bool:
 def main() -> None:
     ctypes.WinDLL("winmm").timeBeginPeriod(1)
     rng = np.random.default_rng(0)
-    acts = rng.integers(0, 2, size=(50, 9))
-    lumps = ["DD0040", "DD0001", "DD0061", "DD0025"]
+    acts = rng.integers(0, 2, size=(150, 9))
+    lumps = ["DD0040", "DD0001", "DD0061", "DD0025", "DD0045", "DD0052"]
     env = make_env(WAD, lumps[0], episode_ticks=4235, render_buffers=False)
     run(env, 7, acts)
     for lump in lumps[1:]:
-        t = time.perf_counter(); hotswap(env, lump); hot_obs = run(env, 7, acts); t_hot = time.perf_counter() - t
+        t = time.perf_counter(); hotswap(env, lump); hot_obs, hot_priv = run(env, 7, acts); t_hot = time.perf_counter() - t
         t = time.perf_counter(); fresh = make_env(WAD, lump, episode_ticks=4235, render_buffers=False)
-        fresh_obs = run(fresh, 7, acts); t_fresh = time.perf_counter() - t
+        fresh_obs, fresh_priv = run(fresh, 7, acts); t_fresh = time.perf_counter() - t
         fresh.close()
-        pos_h = env.privileged_state()
-        print(f"{lump}: identical_obs={same(hot_obs, fresh_obs)} steps={len(hot_obs)} "
-              f"hotswap+reset+50 steps {t_hot*1000:.0f} ms, fresh build+reset+50 steps {t_fresh*1000:.0f} ms, "
+        peq = len(hot_priv) == len(fresh_priv) and all(priv_eq(a, b) for a, b in zip(hot_priv, fresh_priv))
+        locked = int(np.count_nonzero(hot_priv[0]["door_lock"])) if hot_priv[0]["door_lock"] is not None else -1
+        print(f"{lump}: identical_obs={same(hot_obs, fresh_obs)} identical_privileged={peq} locked_door_sectors={locked} steps={len(hot_obs)} "
+              f"hotswap+reset+150 steps {t_hot*1000:.0f} ms, fresh build+reset+150 steps {t_fresh*1000:.0f} ms, "
               f"sectors={len(env._geometry.floor)}")
     env.close()
 

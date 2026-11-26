@@ -40,6 +40,7 @@ from .vec_env import ObsBatch, ResetOptions, VecStep
 
 CURRICULUM_INFO_KEY = "curriculum"   # added to final_infos[i] on an episode end
 MAP_OPTION_KEY = "map"               # DoomEnv.reset(options={"map": lump})
+EPISODE_TICKS_OPTION_KEY = "episode_ticks"   # official/env.py reset option
 ENV_MAP_INFO_KEY = "map"             # DoomEnv info: the lump actually loaded
 SUCCESS_INFO_KEY = "level_exit"
 SHAPING_EPISODE_KEY = "shaping_episode"  # carries train.episode_diag fields (logging only)
@@ -79,13 +80,16 @@ def diag_metrics(eps: Sequence[dict[str, Any]]) -> dict[str, float]:
 class CurriculumVecEnv:
     """Wraps a VecEnv; the trainer sees the same VecEnv interface."""
 
-    def __init__(self, inner: Any, scheduler: Any, recent_window: int, bundle_sha256: str | None = None) -> None:
+    def __init__(self, inner: Any, scheduler: Any, recent_window: int, bundle_sha256: str | None = None,
+                 pass_episode_ticks: bool = False) -> None:
         """`bundle_sha256`: hash of the map bundle the scheduler's lumps index into; a
         saved state is refused on a different bundle (lump names and map order would
         no longer mean the same maps)."""
         if recent_window < 1:
             raise ValueError(f"recent_window must be >= 1, got {recent_window}")
         self.inner, self.sch = inner, scheduler
+        # official/env.py only: also send the scheduler's per-episode tick cap (choice.episode_ticks)
+        self.pass_episode_ticks = bool(pass_episode_ticks)
         self.bundle_sha256 = bundle_sha256
         self.num_envs = inner.num_envs
         self.single_observation_space = inner.single_observation_space
@@ -108,9 +112,12 @@ class CurriculumVecEnv:
             if self.upcoming[i] is None:
                 self.upcoming[i] = self.sch.next_episode()
 
-    @staticmethod
-    def _opts(ch: Any) -> dict[str, Any]:
-        return {MAP_OPTION_KEY: ch.lump}
+    def _opts(self, ch: Any) -> dict[str, Any]:
+        o: dict[str, Any] = {MAP_OPTION_KEY: ch.lump}
+        ticks = getattr(ch, "episode_ticks", None)
+        if self.pass_episode_ticks and ticks is not None:
+            o[EPISODE_TICKS_OPTION_KEY] = int(ticks)
+        return o
 
     def _check_played(self, i: int, info: dict[str, Any] | None, ch: Any, when: str) -> None:
         played = (info or {}).get(ENV_MAP_INFO_KEY)

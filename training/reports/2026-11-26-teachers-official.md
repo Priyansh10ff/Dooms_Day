@@ -30,6 +30,27 @@ Its failures were 1 S1 map (S1-train-120125: no frontier left, spinning) and 4 b
 so on S2/S3 it finishes inside a 2100 cap only 10/25 and 4/25 times.
 Plan: the exploration dataset uses S0, S1 and S2 (failed episodes are not saved).
 
+## Batch 4 (switch / walk-over doors, damage floors): route teacher changes and gates
+Changes (teachers/navigator.py, teachers/controller.py; old maps plan exactly as before when the
+sidecar has no `features`):
+- Switch and walk-over door sectors are doors in the grid. While planning, a remote door stays
+  closed until its opener has been visited. When the target can only be reached through such a door,
+  the leg first goes to the opener of the first one on the all-doors-open path (recursively):
+  a `door_switch` anchor (stand-off in front of the switch wall, face it; the state-based USE rule
+  presses once because the switch line, special 103, is a press target), or a `walk_trigger` anchor
+  (a point 24 units past the trigger line, away from the door). Each is done once its door's gap
+  opens. The door is then passed like any door. Remote-door faces are not press targets, so USE is
+  never labelled on them.
+- Walk-over door approached from its trigger side: the stand-off is moved to 18 units from the door
+  centre, so reaching it crosses the trigger.
+- Damage floors: cells inside `features.hazards[].rect` cost +12 per step in route search and
+  pursuit fields, so the teacher avoids them when another way exists and crosses by the shortest way otherwise.
+
+Gate v1 (switch anchor inserted just before its door; 15 maps per stage): S1 14/15, S2 15/15,
+S3 12/15 (2 deaths, 1 timeout). Failures: switches behind other remote doors were unreachable
+(the teacher stood at the closed door). Gate v2 (recursive switch legs) was stopped after 34 episodes
+(33 exits): one walk-over trigger sat on the far side of its door. That is fixed in v3 (walk_trigger anchors).
+
 ## Built (training-only, under training/teachers/)
 - `teachers/official_drive.py`: route teacher (`OfficialRouteTeacher`) and exploration teacher
   (`OfficialExploreTeacher`) driving `doom_env.DoomEnv` with the six spec heads of

@@ -54,6 +54,14 @@ class OfficialEnvConfig:
     shaping: str | None = None                # None = official default reward; "official_score"
     expose_privileged: bool = False           # in-process teachers only
     allow_heldout: bool = False               # evaluator only
+    # Host scheduling (training path; reports/2026-11-26-official-throughput.md cause 1): a
+    # Windows 1 ms timer request per env process. None = no request (evaluator default).
+    win_timer_ms: int | None = None
+    # Switch maps on the live engine (set_doom_map + reset of the wrapper's per-map state)
+    # instead of rebuilding DoomEnv (cause 2). Touches private attributes of the official
+    # wrapper: TRAINING ONLY; tests/test_official_port.py proves equality with a fresh build.
+    hot_swap: bool = False
+    hot_swap_rebuild_every: int = 0           # rebuild the engine after N hot swaps (0 = never)
     tracker: ScoreTrackerConfig = field(default_factory=ScoreTrackerConfig)
 
     def __post_init__(self) -> None:
@@ -64,6 +72,18 @@ class OfficialEnvConfig:
             raise ValueError(f"refusing held-out map file {self.wad!r} without allow_heldout (evaluation only)")
         if self.shaping not in (None, "official_score"):
             raise ValueError(f"unknown shaping {self.shaping!r} for OfficialEnv")
+
+
+def hot_swap_map(env: Any, lump: str) -> None:
+    """Point a live doom_env.DoomEnv at another map of the SAME wad; the next reset() loads it
+    and rebuilds the wrapper's geometry and sensors (as in reports/scripts/probe_map_hotswap.py)."""
+    from doom_env.mapinfo import load_mapinfo
+    env._game.set_doom_map(lump)
+    env.map_name = lump.upper()
+    env.mapinfo = load_mapinfo(env.wad, env.map_name)
+    env._geometry = None
+    env._sensors = None
+    env._last_obs = None
 
 
 def observation_space() -> spaces.Dict:
@@ -103,6 +123,10 @@ class OfficialEnv(gym.Env):
         self._score: dict[str, float] = {}
         self._terms: dict[str, float] = {}
         self._done = True
+        self.swaps = 0
+        self._swaps_since_build = 0
+        from env.wintimer import TimerRequest
+        self._timer = TimerRequest(cfg.win_timer_ms)
 
     # ------------------------------------------------------------ engine
     def _ensure(self, lump: str) -> None:
@@ -111,7 +135,15 @@ class OfficialEnv(gym.Env):
             raise ValueError(f"map {lump!r} is not in this env's allowed lumps")
         if self.env is not None and self.lump == lump:
             return
+        if (self.env is not None and self.cfg.hot_swap
+                and not (self.cfg.hot_swap_rebuild_every and self._swaps_since_build >= self.cfg.hot_swap_rebuild_every)):
+            hot_swap_map(self.env, lump)
+            self.lump = lump
+            self.swaps += 1
+            self._swaps_since_build += 1
+            return
         self.close_engine()
+        self._swaps_since_build = 0
         from doom_env import make_env
         self.env = make_env(self.cfg.wad, lump, episode_ticks=self.cfg.ticks_max + self.cfg.engine_cap_margin,
                             render_buffers=self.cfg.render_buffers)
@@ -186,6 +218,7 @@ class OfficialEnv(gym.Env):
 
     def close(self) -> None:
         self.close_engine()
+        self._timer.release()
 
 
 @dataclass(frozen=True)

@@ -31,6 +31,7 @@ VOID = -1
 INF = math.inf
 SQRT2 = math.sqrt(2.0)
 EXIT_SWITCH_SPECIAL = 11
+TRIGGER_BEYOND = 24.0         # walk_trigger anchor: this far past the trigger line
 WALK_STANDOFF = 2.0           # walk-over door stand-off, units in front of the door face
 DOOR_SWITCH_SPECIAL = 103     # S1 open-stay door switch (maps/themes.py, batch 4)
 PLAYER_THING = 1
@@ -40,6 +41,7 @@ PLAYER_THING = 1
 class NavConfig:
     cell: int = 32                 # generator lattice (maps/generator.py CELL)
     wall_penalty: float = 3.0      # extra step cost for a cell touching a wall / closed door
+    hazard_penalty: float = 12.0   # extra step cost for a damaging floor cell (avoid if possible)
     door_cost: float = 4.0         # extra cost for entering a door cell (route search only)
     door_standoff: float = 36.0    # stand-off distance in front of a door line (USE range 64)
     door_pass: float = 40.0        # pass point distance behind the far door line
@@ -73,6 +75,7 @@ class Grid:
     sector: np.ndarray         # (W, H) int, VOID outside the map
     door_of: np.ndarray        # (W, H) int, door sector id or VOID
     cell: int
+    hazard: np.ndarray | None = None   # (W, H) bool: damaging floor cell (batch 4)
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -190,7 +193,8 @@ def distance_field(grid: Grid, targets: list[tuple[int, int]], cfg: NavConfig,
             continue
         for nc, nr, step in _neighbours(grid, c, r, open_doors):
             # moving from (nc, nr) into (c, r): pay the cost of the cell being left
-            nd = d + step * (1.0 + (cfg.wall_penalty if wall[nc, nr] else 0.0))
+            nd = d + step * (1.0 + (cfg.wall_penalty if wall[nc, nr] else 0.0)
+                             + (cfg.hazard_penalty if grid.hazard is not None and grid.hazard[nc, nr] else 0.0))
             if nd < dist[nc, nr]:
                 dist[nc, nr] = nd
                 heapq.heappush(pq, (nd, nc, nr))
@@ -198,9 +202,10 @@ def distance_field(grid: Grid, targets: list[tuple[int, int]], cfg: NavConfig,
 
 
 def shortest_cell_path(grid: Grid, src: tuple[int, int], dst_cells: list[tuple[int, int]],
-                       cfg: NavConfig) -> list[tuple[int, int]]:
-    """Cell path src -> nearest dst with every door passable (door cells cost extra)."""
-    all_doors = frozenset(int(d) for d in np.unique(grid.door_of) if d != VOID)
+                       cfg: NavConfig, blocked: frozenset[int] = frozenset()) -> list[tuple[int, int]]:
+    """Cell path src -> nearest dst with every door passable except `blocked` door sectors
+    (door cells cost extra; damaging floor cells cost `hazard_penalty`)."""
+    all_doors = frozenset(int(d) for d in np.unique(grid.door_of) if d != VOID) - blocked
     wall = _near_wall(grid, frozenset())   # closed-door geometry: keeps the path centred
     dst = set(dst_cells)
     best = {src: 0.0}
@@ -215,7 +220,8 @@ def shortest_cell_path(grid: Grid, src: tuple[int, int], dst_cells: list[tuple[i
             end = u
             break
         for nc, nr, step in _neighbours(grid, u[0], u[1], all_doors):
-            cost = step * (1.0 + (cfg.wall_penalty if wall[u] else 0.0))
+            cost = step * (1.0 + (cfg.wall_penalty if wall[u] else 0.0)
+                           + (cfg.hazard_penalty if grid.hazard is not None and grid.hazard[nc, nr] else 0.0))
             if grid.door_of[nc, nr] != VOID and grid.door_of[u] == VOID:
                 cost += cfg.door_cost
             nd = d + cost
@@ -270,6 +276,31 @@ def _switch_anchor(f: dict, door_sector: int, cfg: NavConfig) -> Anchor:
     face = math.degrees(math.atan2(-inward[1], -inward[0])) % 360.0
     return Anchor("door_switch", ax, ay, face=face, door_sector=door_sector,
                   switch_seg=(x1, y1, x2, y2))
+
+
+def _trigger_anchor(f: dict, door_sector: int) -> Anchor:
+    """A point just beyond a walk-over door's trigger line, on the side away from the
+    door: walking there crosses the line (from either side) and opens the door."""
+    cx, cy = (float(v) for v in f["door_center"])
+    tx, ty = (float(v) for v in f["trigger_center"])
+    d = max(math.hypot(tx - cx, ty - cy), 1e-6)
+    ux, uy = (tx - cx) / d, (ty - cy) / d
+    return Anchor("walk_trigger", tx + ux * TRIGGER_BEYOND, ty + uy * TRIGGER_BEYOND,
+                  door_sector=door_sector)
+
+
+def _hazard_mask(grid: Grid, hazards: list[dict]) -> np.ndarray:
+    """Cells whose centre lies in a damaging floor rect (sidecar features.hazards[].rect)."""
+    mask = np.zeros(grid.shape, bool)
+    W, H = grid.shape
+    for h in hazards:
+        x1, y1, x2, y2 = (float(v) for v in h["rect"])
+        for c in range(W):
+            for r in range(H):
+                px, py = grid.center(c, r)
+                if min(x1, x2) <= px <= max(x1, x2) and min(y1, y2) <= py <= max(y1, y2):
+                    mask[c, r] = True
+    return mask
 
 
 def _walk_standoff(da: Anchor, f: dict) -> None:
@@ -331,14 +362,30 @@ def plan_route(m: dict, record: dict, map_id: str = "", cfg: NavConfig = NavConf
         key_a = Anchor("key", float(k.x), float(k.y), key_color=KEY_COLOR_OF_THING[k.type])
         legs.append(([grid.cell_of(k.x, k.y)], key_a))
     legs.append((exit_cells, exit_anchor))
-    # events (index along the full cell path, order, anchor); a remote door's switch is
-    # visited the first time the path is in the switch's room (sector) before that door,
-    # so its field (doors closed) is reachable from where the player is then.
+    # Remote doors (batch 4): a switch door stays closed (blocked) for planning until its
+    # switch is visited; when the target is only reachable through such doors, the leg
+    # first goes to the switch of the first one on the all-open path (recursively).
+    # Walk-over doors open when their trigger (just in front) is crossed: passable.
+    if feats.get("hazards"):
+        grid.hazard = _hazard_mask(grid, feats["hazards"])
     events: list[tuple[int, int, Anchor]] = []
     full: list[tuple[int, int]] = []
-    switch_needed: dict[int, Anchor] = {}
-    for targets, goal in legs:
-        path = shortest_cell_path(grid, cur, targets, cfg)
+    visited: set[int] = set()
+
+    def walk_leg(cur, targets, goal, order, depth=0):
+        blocked = frozenset(d for d in list(sw_doors) + list(walk_doors) if d not in visited)
+        try:
+            path = shortest_cell_path(grid, cur, targets, cfg, blocked)
+        except RuntimeError:
+            if depth > 2 * (len(sw_doors) + len(walk_doors)):
+                raise
+            path = shortest_cell_path(grid, cur, targets, cfg)
+            ds = next(int(grid.door_of[b]) for b in path if int(grid.door_of[b]) in blocked)
+            sa = (_switch_anchor(sw_doors[ds], ds, cfg) if ds in sw_doors
+                  else _trigger_anchor(walk_doors[ds], ds))
+            cur = walk_leg(cur, [grid.cell_of(sa.x, sa.y)], sa, 0, depth + 1)
+            visited.add(ds)
+            return walk_leg(cur, targets, goal, order, depth + 1)
         base = len(full) - 1 if full else 0
         for j, (a, b) in enumerate(zip(path, path[1:])):
             if grid.door_of[b] != VOID and grid.door_of[a] == VOID:
@@ -346,26 +393,22 @@ def plan_route(m: dict, record: dict, map_id: str = "", cfg: NavConfig = NavConf
                 da = _door_anchor(grid, m, ds, a, cfg)
                 if ds in sw_doors:
                     da.remote = "switch"
-                    if ds not in switch_needed:
-                        switch_needed[ds] = _switch_anchor(sw_doors[ds], ds, cfg)
-                        switch_needed[ds].door_index = base + j + 1
                 elif ds in walk_doors:
                     _walk_standoff(da, walk_doors[ds])
                     da.remote = "walk"
                 events.append((base + j + 1, 1, da))
         full.extend(path if not full else path[1:])
-        events.append((len(full) - 1, 2, goal))
-        cur = path[-1]
-    for ds, sa in switch_needed.items():
-        room = grid.sector[grid.cell_of(sa.x, sa.y)]
-        at = next((i for i in range(sa.door_index) if grid.sector[full[i]] == room), sa.door_index)
-        events.append((at, 0, sa))
+        events.append((len(full) - 1, order, goal))
+        return path[-1]
+
+    for targets, goal in legs:
+        cur = walk_leg(cur, targets, goal, 2)
     events.sort(key=lambda e: (e[0], e[1]))
     anchors: list[Anchor] = [e[2] for e in events]
     # per-anchor fields, doors closed: the field of anchor k leads to it from the side of
     # the previous door; door anchors are reached at their stand-off point.
     for a in anchors:
-        if a.kind == "door_switch":
+        if a.kind in ("door_switch", "walk_trigger"):
             a.dist = distance_field(grid, [grid.cell_of(a.x, a.y)], cfg)
             continue
         if a.kind == "exit_pad":

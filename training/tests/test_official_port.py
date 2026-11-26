@@ -383,3 +383,65 @@ def test_average_and_export(tmp_path) -> None:
     assert torch.allclose(st["value_ext.weight"], (a["value_ext.weight"] + b["value_ext.weight"]) / 2)
     with pytest.raises(AverageRefused):
         average(paths[:1])
+
+
+# ------------------------------------------------------------------ throughput fixes
+def _same_priv(a: dict, b: dict) -> bool:
+    for k in a:
+        x, y = a[k], b[k]
+        if isinstance(x, np.ndarray) or isinstance(y, np.ndarray):
+            if not np.array_equal(np.asarray(x), np.asarray(y)):
+                return False
+        elif x != y:
+            return False
+    return True
+
+
+@pytest.mark.skipif(not _engine_ok(), reason="doom_env missing or < 1 GiB free RAM")
+def test_hot_swap_equals_fresh_build_on_maps_of_every_stage() -> None:
+    from maps.loader import training_bundle
+    from official.env import OfficialEnv, OfficialEnvConfig
+    path, lumps, stages = training_bundle("train-all-b3")
+    picks = [next(l for l in sorted(lumps) if stages[l] == s) for s in ("S0", "S1", "S2", "S3")]
+    picks.append([l for l in sorted(lumps) if stages[l] == "S2"][5])
+    rng = np.random.default_rng(0)
+    acts = [np.array([rng.integers(n) for n in S.HEAD_SIZES]) for _ in range(60)]
+
+    def play(env, lump):
+        obs, _ = env.reset(seed=11, options={"map": lump, "episode_ticks": 2100})
+        out = [(obs, env.env.privileged_state())]
+        for a in acts:
+            obs, r, te, tr, info = env.step(a)
+            out.append((obs, info["privileged"]))
+            if te or tr:
+                break
+        return out
+
+    def cfg(hot):
+        return OfficialEnvConfig(wad=path, lumps=tuple(picks), default_lump=picks[-1], expose_privileged=True,
+                                 hot_swap=hot, win_timer_ms=1)
+    hot = OfficialEnv(cfg(True))
+    try:
+        hot.reset(seed=0)        # engine built on the last pick, then hot-swapped through all others
+        for lump in picks[:-1]:
+            h = play(hot, lump)
+            fresh = OfficialEnv(cfg(False))
+            try:
+                f = play(fresh, lump)
+            finally:
+                fresh.close()
+            assert len(h) == len(f), lump
+            for (ho, hp), (fo, fp) in zip(h, f):
+                assert all(np.array_equal(ho[k], fo[k]) for k in S.OBS_SHAPES), lump
+                assert _same_priv(hp, fp), lump
+        assert hot.builds == 1 and hot.swaps == len(picks) - 1
+        assert hot._timer.active
+    finally:
+        hot.close()
+    assert not hot._timer.active
+
+
+def test_training_config_requests_timer_and_hot_swap() -> None:
+    from official.run import parse_args
+    ns = parse_args([])
+    assert ns.win_timer_ms == 1 and not ns.no_hot_swap and ns.curriculum_config.endswith("config_official_b4.json")

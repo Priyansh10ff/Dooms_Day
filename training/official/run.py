@@ -6,7 +6,10 @@
 
 Maps: the TRAIN bundle (`--bundle`, default train-all-b3) through maps.loader.training_bundle
 (train mode: val / val2 / held-out refused, hashes verified) and a map per episode from
-curriculum.scheduler (train/curriculum_vec_env.py; default curriculum/config_mixed_plr.json).
+curriculum.scheduler (train/curriculum_vec_env.py; default curriculum/config_official_b4.json, whose
+official_env block sets each episode's tick cap; without that block the cap is drawn in the env).
+Throughput (reports/2026-11-26-official-throughput.md): each env requests a 1 ms Windows timer
+(--win-timer-ms) and switches maps on the live engine (--no-hot-swap = rebuild per map).
 Episode tick caps are sampled per episode from [--ticks-min, --ticks-max] (official 2100-4200).
 
 Writes to the run dir: run_start.jsonl, metrics.jsonl (one line per update), episodes.jsonl
@@ -31,7 +34,7 @@ from configs.train_config import GIB, PPOConfig, SafetyConfig
 
 DEFAULT_RUNS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "runs", "official")
 DEFAULT_CURRICULUM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "curriculum",
-                                  "config_mixed_plr.json")
+                                  "config_official_b4.json")
 SHAPINGS = ("official_score", "none")
 
 
@@ -41,7 +44,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a.add_argument("--env", default="official", choices=("official",))
     a.add_argument("--maps", default="generated", choices=("generated",))
     a.add_argument("--shaping", default="official_score", choices=SHAPINGS)
-    a.add_argument("--bundle", default="train-all-b3")
+    a.add_argument("--bundle", default=None, help="training bundle id; default: the curriculum config's bundle_id")
+    a.add_argument("--win-timer-ms", type=int, default=1, help="Windows timer request per env (0 = none)")
+    a.add_argument("--no-hot-swap", action="store_true", help="rebuild DoomEnv on every map change")
+    a.add_argument("--hot-swap-rebuild-every", type=int, default=0, help="rebuild the engine after N hot swaps")
     a.add_argument("--curriculum-config", default=DEFAULT_CURRICULUM)
     a.add_argument("--workers", type=int, default=1)
     a.add_argument("--envs-per-worker", type=int, default=1)
@@ -97,10 +103,11 @@ def default_minibatches(n: int, preferred: int) -> int:
     return max(d for d in range(1, max(1, min(preferred, n)) + 1) if n % d == 0)
 
 
-def build_scheduler(config_path: str, bundle: str, seed: int) -> Any:
+def build_scheduler(config_path: str, bundle: str | None, seed: int) -> Any:
     from curriculum.scheduler import CurriculumScheduler, load_config
     cfg = load_config(config_path)
-    cfg["bundle_id"] = bundle
+    if bundle:
+        cfg["bundle_id"] = bundle
     os.environ.pop("DOOMSDAY_TRAIN_BUNDLE", None)   # the flag decides the bundle
     return CurriculumScheduler.from_bundle(cfg, seed=seed)
 
@@ -131,7 +138,18 @@ def main(argv: list[str] | None = None) -> int:
     from .env import OfficialEnvConfig, OfficialEnvFactory
     env_cfg = OfficialEnvConfig(wad=scheduler.bundle_path, lumps=lumps, default_lump=lumps[0],
                                 ticks_min=ns.ticks_min, ticks_max=ns.ticks_max, seed=ns.seed,
-                                shaping=None if ns.shaping == "none" else ns.shaping)
+                                shaping=None if ns.shaping == "none" else ns.shaping,
+                                win_timer_ms=ns.win_timer_ms or None, hot_swap=not ns.no_hot_swap,
+                                hot_swap_rebuild_every=ns.hot_swap_rebuild_every)
+    sched_ticks = bool(scheduler.cfg.get("official_env", {}).get("episode_ticks"))
+    if sched_ticks:
+        et = scheduler.cfg["official_env"]["episode_ticks"]
+        if not (ns.ticks_min <= int(et["min"]) and int(et["max"]) <= ns.ticks_max):
+            print(f"refusing: curriculum episode_ticks {et} outside --ticks-min/--ticks-max", file=sys.stderr)
+            return 2
+    ns.bundle = scheduler.bundle_id
+    print(f"tick caps from {'the curriculum config' if sched_ticks else 'the env generator'}; "
+          f"timer {ns.win_timer_ms} ms; hot swap {not ns.no_hot_swap}")
     print(f"maps: bundle {ns.bundle} ({len(lumps)} train maps), stages {scheduler.stages}, "
           f"ticks {ns.ticks_min}-{ns.ticks_max}, shaping {ns.shaping}")
     run_dir = ns.run_dir or os.path.join(DEFAULT_RUNS_DIR, time.strftime("%Y%m%d-%H%M%S"))
@@ -146,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
         factory = OfficialEnvFactory(env_cfg)
         inner = SubprocVecEnv([[factory] * ns.envs_per_worker for _ in range(ns.workers)], safety,
                               allow_multi_instance=ns.allow_multi_instance, torch_threads=ns.torch_threads)
-        venv = CurriculumVecEnv(inner, scheduler, 200, bundle_sha256=sha256_file(scheduler.bundle_path))
+        venv = CurriculumVecEnv(inner, scheduler, 200, bundle_sha256=sha256_file(scheduler.bundle_path),
+                                pass_episode_ticks=sched_ticks)
         blob = None
         if ns.resume:
             import torch

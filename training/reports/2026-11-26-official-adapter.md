@@ -132,3 +132,30 @@ BC mode measurement (16:20). Data: the teacher agent's `data/teacher/off_v1_rout
 | stream L64 | 75 s | 1.138 |
 
 Window L64 with burn-in 16 stays the default; stream is a close second. These are short runs with one seed, and L32 saw half the steps of the other two.
+
+## Addendum 16:30: throughput fixes applied (from reports/2026-11-26-official-throughput.md)
+
+Three fixes, all on the training path only:
+- **Timer:** `OfficialEnvConfig.win_timer_ms` requests a 1 ms Windows timer (`env.wintimer.TimerRequest`) per env and releases it in `close()`. `official/run.py` sets it with `--win-timer-ms`, default 1.
+- **Hot swap:** `OfficialEnvConfig.hot_swap` (+ `hot_swap_rebuild_every`) switches maps on the live engine with `set_doom_map` and resets the wrapper's `map_name`, `mapinfo`, `_geometry`, `_sensors` and `_last_obs`. It is on by default in run.py; `--no-hot-swap` falls back to rebuilding per map.
+- **Curriculum:** the default is now `curriculum/config_official_b4.json` (bundle `train-all-b4`, 1,281 maps). Its per-episode tick caps reach the env through the new `CurriculumVecEnv(pass_episode_ticks=True)`.
+
+The evaluator and the submission are unchanged (timer off, rebuild per map). Layout 16x2 needed no guard change; `--allow-multi-instance 32` is enough.
+
+New tests:
+- After a hot swap, observations and `privileged_state()` equal a fresh build over 60 steps, on 4 maps (S0, S1, S2, S3). The engine is built once and the timer is released on close.
+- The training defaults request the timer and hot swap and use the b4 config.
+
+`tests/test_official_port.py`: 21 passed.
+
+90 s benchmarks: 4 torch threads, other agents' engines running, b4 curriculum, `official_score`, first update excluded from end to end.
+
+| Layout | End to end dec/s | Sample dec/s (median) | Update dec/s (median) | Tree RSS max | Free RAM min |
+|---|---|---|---|---|---|
+| 1x1 (25 s smoke) | about 145 | 139-151 | - | 0.71 GiB | 4.3 GiB |
+| 16x2 | **599** | 1,297 | 1,333 | 3.54 GiB | 1.83 GiB |
+| 8x4 | **581** | 1,026 | 1,351 | 3.18 GiB | 2.98 GiB |
+
+The bottleneck is now the PPO update, as the throughput note predicted.
+
+16x2 brought free RAM to 1.83 GiB, close to the 1.5 GiB guard. 8x4 is only 3% slower end to end and uses 0.36 GiB less RSS.

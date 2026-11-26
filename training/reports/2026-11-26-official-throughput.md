@@ -11,7 +11,10 @@ Scripts (new):
   (wrapping `make_action`, `get_state`, `LevelGeometry.update`, `Sensors.compute`, `privileged_state`,
   `ScoreTracker.update`, `obs_from_official`, map build, `new_episode`, and a `pickle.dumps` of the step
   result) and writes a JSON at close. `--timer 1` calls `timeBeginPeriod(1)` in the worker process.
-- `reports/scripts/probe_map_hotswap.py`: switches maps on one live `DoomEnv` and compares against a fresh build.
+- `reports/scripts/probe_map_hotswap.py`: switches maps on one live `DoomEnv` and compares observations and
+  `privileged_state()` against a fresh build.
+- `reports/scripts/sim_map_switch_rate.py`: curriculum map-switch share with no engines.
+- `reports/scripts/__init__.py` (empty, so the scripts run with `python -m`).
 
 Conditions: laptop shared with other agents (system CPU 20-27 % busy, free RAM 4.6-5.5 GiB), at most 4
 engines per test, global timer resolution read as 1.0 ms (`NtQueryTimerResolution`) throughout, i.e. some
@@ -57,18 +60,22 @@ request (the old env has one in `tests/test_config_and_source.py`).
 ### 2. A new engine for every episode (map switch = 0.55-0.80 s, blocks all envs)
 
 Measured map build (close + `make_env` + first reset) 0.53-0.70 s alone, 0.78-1.15 s when 4 build at once.
-The PLR curriculum over 1,130 maps gives nearly every episode a new map, and the vector step is a barrier,
+How often: `reports/scripts/sim_map_switch_rate.py` builds the scheduler exactly as `official/run.py` does
+(`config_mixed_plr.json`, `train-all-b3`, 1,130 maps), 32 env slots, 4,000 episode ends, no engines: **99.85 %**
+of episodes get a different map from that env's previous one (same at success rate 0.1 and 0.6). The vector step is a barrier,
 so each build stalls all 32 envs. Short-episode test (700 tics, every reset switches map, timer on):
 4x1 588 -> 330 /s; 1x4 240 -> 123 /s (max single vec step 3.3 s = four serial builds in one worker).
 Model at 8x4 with timer on: mean episode about 790 decisions (cap 2100-4200 tics / 4, mostly time-outs) ->
 32/790 = 0.041 episode ends per vec step x about 0.7 s = **about 28 ms stall per vec step**, larger than the
 step itself (about 17-20 ms).
 
-**Fix (verified):** switch maps on the live engine. `probe_map_hotswap.py`: `game.set_doom_map(lump)`,
+**Fix (verified on 5 maps):** switch maps on the live engine. `probe_map_hotswap.py`: `game.set_doom_map(lump)`,
 then set the wrapper's `map_name`, `mapinfo = load_mapinfo(wad, lump)`, `_geometry = _sensors = _last_obs = None`,
-then `reset()`. On 3 maps (5-19 sectors) the first 51 observations (vitals, rays, entities) are identical to
-a freshly built env with the same seed and actions; swap + reset + 50 steps took 66-105 ms against 866-950
-ms for a fresh build + 50 steps. It touches private attributes of the official wrapper, so: training path
+then `reset()`. On 5 maps (S0, S1, S2 x2, S3; 5-19 sectors, all with non-zero `door_lock` sectors) the first 151
+observations (vitals, rays, entities) AND every `privileged_state()` field (position, keys, tic, health, kills,
+`sector_floor`, `sector_ceiling`, `door_lock`, flags) are identical to a freshly built env with the same seed and
+actions; swap + reset + 150 steps took 136-180 ms against 715-914 ms for a fresh build + 150 steps (so the swap
+itself is roughly 20-40 ms against 0.55-0.8 s). It touches private attributes of the official wrapper, so: training path
 only (`OfficialEnv._ensure`, behind a config flag; the evaluator keeps rebuilding), keep the equality probe as a
 test, and rebuild every N swaps if engine memory grows (not measured over long runs). Fallback with no
 private access: keep each env on its map for K episodes (cuts builds K-fold; changes PLR sampling).
@@ -98,21 +105,30 @@ process), memory allowing. No code change.
 
 ## Estimates after fixes (not measured above 4 engines)
 
-Inputs: 1x4 timer-on vec step 16.6 ms mean (+ about 2 ms barrier tail at 8 workers), model forward 5 ms at B=32,
-update 1,300 dec/s, hot-swap about 20-30 ms per episode end (about 1 ms per vec step at 32 envs).
+Inputs: 1x4 timer-on vec step 16.6 ms mean; model forward 5 ms at B=32; update 1,300 dec/s; hot-swap about
+20-40 ms per episode end (about 1 ms per vec step at 32 envs). Scaling from 1 to 8 workers is NOT flat:
+`make_action` rose from 1.1 ms (1 engine) to 3.1-3.8 ms (4 engines) with the timer on, and with the timer off
+1x4 took 86-92 ms per vec step against about 165 ms for the 8x4 bench (32 / 190 per s), a 1.8x factor.
+High end = 1x4 timing + 2 ms barrier tail; low end = 1x4 timing x 1.8.
 
 | Layout | fixes | sample dec/s | end to end dec/s |
 |---|---|---|---|
 | 8x4 today | none | 182-209 (measured) | about 170 |
-| 8x4 | 1 | about 1,300 without episode ends; about 600 with per-episode rebuilds | about 420 |
-| 8x4 | 1 + 2 | about 1,300 | **about 650** |
-| 16x2 | 1 + 2 + 3 | about 2,000 | about 780 |
-| 12x4 | 1 + 2 | about 1,700 | **about 740** (tree RSS est. 4.6 GiB vs 3.1 GiB at 8x4: check the 2.5 GiB free floor first) |
+| 8x4 | 1 | 450-600 with per-episode rebuilds (28 ms stall per vec step) | 330-420 |
+| 8x4 | 1 + 2 | **900-1,300** | **530-650** |
+| 16x2 | 1 + 2 + 3 | 1,300-2,000 | 650-780 |
+| 12x4 | 1 + 2 | 1,100-1,700 | 600-740 |
 
-End-to-end figures are update-bound above about 1,300 sample dec/s; CPU headroom for 48 engines on 24 threads
-with the timer on was not measured (timer-on engines spin more; measure system CPU at the first 12x4 minute).
+End to end is update-bound above about 1,300 sample dec/s. CPU headroom for 48 engines on 24 threads with the
+timer on was not measured.
+
+**12x4 memory verdict: not runnable while the other agents are active.** Tree RSS at 8x4 was 3.1 GiB; 12x4 is
+estimated at about 4.6 GiB, against 4.6-5.5 GiB free during this work, which leaves 0-1 GiB, below the 2.5 GiB
+floor. 16x2 (32 engines, 8 extra worker processes, about +0.5 GiB over 8x4) is the realistic way to more
+parallelism.
 
 ## Leftover processes
 
-All test engines closed with their runs. At 16:19 two `vizdoom.exe` were alive that this note did not start
-(one created 16:19:49 by another agent's spawned worker); left alone.
+All test engines closed with their runs. At 16:19 two `vizdoom.exe` were alive that this note did not start: PID 28864
+(created 16:19:49, parent a spawned multiprocessing worker of another agent) and PID 23412 (had already exited when
+its owner was looked up). Left alone; for `trainer-ops` if they persist.

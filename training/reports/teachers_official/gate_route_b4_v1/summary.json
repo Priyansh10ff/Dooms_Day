@@ -1,0 +1,601 @@
+{
+ "config": {
+  "teacher": "route",
+  "stages": [
+   "S1",
+   "S2",
+   "S3"
+  ],
+  "maps_per_stage": 15,
+  "episodes_per_map": 1,
+  "episode_ticks": 4200,
+  "noise": 0.0,
+  "burst_max": 3,
+  "clean_every": 0,
+  "workers": 1,
+  "seed": 0,
+  "out": "reports/teachers_official/gate_route_b4",
+  "save": false,
+  "keep_failures": false,
+  "batches": [
+   4
+  ],
+  "map_ids": []
+ },
+ "jobs": 45,
+ "episodes": 45,
+ "wall_s": 187.5,
+ "errors": [],
+ "by_stage": {
+  "S1": {
+   "episodes": 15,
+   "exit": 14,
+   "exit_rate": 0.933,
+   "deaths": 0,
+   "timeouts": 1,
+   "exit_within_cap": {
+    "2100": 14,
+    "3150": 14,
+    "4200": 14
+   },
+   "mean_tic_exit": 598.0,
+   "kills": 0,
+   "decisions": 3142,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S2": {
+   "episodes": 15,
+   "exit": 15,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 15,
+    "3150": 15,
+    "4200": 15
+   },
+   "mean_tic_exit": 951.0,
+   "kills": 0,
+   "decisions": 3568,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S3": {
+   "episodes": 15,
+   "exit": 12,
+   "exit_rate": 0.8,
+   "deaths": 2,
+   "timeouts": 1,
+   "exit_within_cap": {
+    "2100": 10,
+    "3150": 12,
+    "4200": 12
+   },
+   "mean_tic_exit": 1477.0,
+   "kills": 105,
+   "decisions": 6138,
+   "saved": 0,
+   "decisions_saved": 0
+  }
+ },
+ "by_stage_clean": {
+  "S1": {
+   "episodes": 15,
+   "exit": 14,
+   "exit_rate": 0.933,
+   "deaths": 0,
+   "timeouts": 1,
+   "exit_within_cap": {
+    "2100": 14,
+    "3150": 14,
+    "4200": 14
+   },
+   "mean_tic_exit": 598.0,
+   "kills": 0,
+   "decisions": 3142,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S2": {
+   "episodes": 15,
+   "exit": 15,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 15,
+    "3150": 15,
+    "4200": 15
+   },
+   "mean_tic_exit": 951.0,
+   "kills": 0,
+   "decisions": 3568,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S3": {
+   "episodes": 15,
+   "exit": 12,
+   "exit_rate": 0.8,
+   "deaths": 2,
+   "timeouts": 1,
+   "exit_within_cap": {
+    "2100": 10,
+    "3150": 12,
+    "4200": 12
+   },
+   "mean_tic_exit": 1477.0,
+   "kills": 105,
+   "decisions": 6138,
+   "saved": 0,
+   "decisions_saved": 0
+  }
+ },
+ "failures": [
+  {
+   "map_id": "S1-train-191015",
+   "stage": "S1",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 1,
+   "anchors": 5,
+   "anchor_kind": "door",
+   "final_pos": [
+    99,
+    912
+   ],
+   "events": [
+    [
+     651,
+     "a1:align"
+    ],
+    [
+     682,
+     "a1:approach"
+    ],
+    [
+     683,
+     "a1:align"
+    ],
+    [
+     714,
+     "a1:approach"
+    ],
+    [
+     715,
+     "a1:align"
+    ],
+    [
+     746,
+     "a1:approach"
+    ],
+    [
+     747,
+     "a1:align"
+    ],
+    [
+     778,
+     "a1:approach"
+    ],
+    [
+     779,
+     "a1:align"
+    ],
+    [
+     810,
+     "a1:approach"
+    ],
+    [
+     811,
+     "a1:align"
+    ],
+    [
+     842,
+     "a1:approach"
+    ],
+    [
+     843,
+     "a1:align"
+    ],
+    [
+     874,
+     "a1:approach"
+    ],
+    [
+     875,
+     "a1:align"
+    ],
+    [
+     906,
+     "a1:approach"
+    ],
+    [
+     907,
+     "a1:align"
+    ],
+    [
+     938,
+     "a1:approach"
+    ],
+    [
+     939,
+     "a1:align"
+    ],
+    [
+     970,
+     "a1:approach"
+    ],
+    [
+     971,
+     "a1:align"
+    ],
+    [
+     1002,
+     "a1:approach"
+    ],
+    [
+     1003,
+     "a1:align"
+    ],
+    [
+     1034,
+     "a1:approach"
+    ],
+    [
+     1035,
+     "a1:align"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-197023",
+   "stage": "S3",
+   "tic": 1440,
+   "dead": true,
+   "timeout": false,
+   "anchor_reached": 4,
+   "anchors": 7,
+   "anchor_kind": "door",
+   "final_pos": [
+    266,
+    1091
+   ],
+   "events": [
+    [
+     81,
+     "combat:target:Demon4"
+    ],
+    [
+     83,
+     "combat:target:DoomImp5"
+    ],
+    [
+     88,
+     "combat:target:Demon4"
+    ],
+    [
+     90,
+     "combat:target:DoomImp5"
+    ],
+    [
+     99,
+     "combat:target:Demon4"
+    ],
+    [
+     118,
+     "combat:target:DoomImp5"
+    ],
+    [
+     120,
+     "combat:target:Demon4"
+    ],
+    [
+     138,
+     "combat:target:Demon4"
+    ],
+    [
+     147,
+     "combat:target:Demon4"
+    ],
+    [
+     154,
+     "combat:target:DoomImp5"
+    ],
+    [
+     160,
+     "combat:target:Demon4"
+    ],
+    [
+     177,
+     "combat:target:DoomImp6"
+    ],
+    [
+     200,
+     "a1:push"
+    ],
+    [
+     205,
+     "a1:done"
+    ],
+    [
+     219,
+     "a2:push"
+    ],
+    [
+     223,
+     "a2:done"
+    ],
+    [
+     232,
+     "a3:done"
+    ],
+    [
+     249,
+     "combat:target:Demon15"
+    ],
+    [
+     255,
+     "combat:target:Demon12"
+    ],
+    [
+     260,
+     "combat:target:Demon15"
+    ],
+    [
+     273,
+     "combat:target:Demon12"
+    ],
+    [
+     278,
+     "combat:target:Zombieman20"
+    ],
+    [
+     288,
+     "combat:target:Demon12"
+    ],
+    [
+     327,
+     "a4:unstick"
+    ],
+    [
+     349,
+     "a4:unstick"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-197056",
+   "stage": "S3",
+   "tic": 4200,
+   "dead": false,
+   "timeout": true,
+   "anchor_reached": 1,
+   "anchors": 10,
+   "anchor_kind": "door",
+   "final_pos": [
+    720,
+    664
+   ],
+   "events": [
+    [
+     648,
+     "a1:align"
+    ],
+    [
+     679,
+     "a1:approach"
+    ],
+    [
+     680,
+     "a1:align"
+    ],
+    [
+     711,
+     "a1:approach"
+    ],
+    [
+     712,
+     "a1:align"
+    ],
+    [
+     743,
+     "a1:approach"
+    ],
+    [
+     744,
+     "a1:align"
+    ],
+    [
+     775,
+     "a1:approach"
+    ],
+    [
+     776,
+     "a1:align"
+    ],
+    [
+     807,
+     "a1:approach"
+    ],
+    [
+     808,
+     "a1:align"
+    ],
+    [
+     839,
+     "a1:approach"
+    ],
+    [
+     840,
+     "a1:align"
+    ],
+    [
+     871,
+     "a1:approach"
+    ],
+    [
+     872,
+     "a1:align"
+    ],
+    [
+     903,
+     "a1:approach"
+    ],
+    [
+     904,
+     "a1:align"
+    ],
+    [
+     935,
+     "a1:approach"
+    ],
+    [
+     936,
+     "a1:align"
+    ],
+    [
+     967,
+     "a1:approach"
+    ],
+    [
+     968,
+     "a1:align"
+    ],
+    [
+     999,
+     "a1:approach"
+    ],
+    [
+     1000,
+     "a1:align"
+    ],
+    [
+     1031,
+     "a1:approach"
+    ],
+    [
+     1032,
+     "a1:align"
+    ]
+   ]
+  },
+  {
+   "map_id": "S3-train-197059",
+   "stage": "S3",
+   "tic": 1184,
+   "dead": true,
+   "timeout": false,
+   "anchor_reached": 4,
+   "anchors": 7,
+   "anchor_kind": "door",
+   "final_pos": [
+    1293,
+    -311
+   ],
+   "events": [
+    [
+     78,
+     "a4:retarget->a3"
+    ],
+    [
+     79,
+     "a3:done"
+    ],
+    [
+     79,
+     "a4:retarget->a3"
+    ],
+    [
+     80,
+     "a3:done"
+    ],
+    [
+     80,
+     "a4:retarget->a3"
+    ],
+    [
+     81,
+     "a3:done"
+    ],
+    [
+     81,
+     "a4:retarget->a3"
+    ],
+    [
+     82,
+     "a3:done"
+    ],
+    [
+     82,
+     "a4:retarget->a3"
+    ],
+    [
+     83,
+     "a3:done"
+    ],
+    [
+     83,
+     "a4:retarget->a3"
+    ],
+    [
+     84,
+     "a3:done"
+    ],
+    [
+     84,
+     "a4:retarget->a3"
+    ],
+    [
+     105,
+     "combat:target:Zombieman3"
+    ],
+    [
+     132,
+     "a3:press:door15"
+    ],
+    [
+     133,
+     "combat:target:DoomImp10"
+    ],
+    [
+     143,
+     "combat:target:DoomImp10"
+    ],
+    [
+     145,
+     "combat:target:Demon8"
+    ],
+    [
+     228,
+     "a3:align"
+    ],
+    [
+     228,
+     "a3:press:door15"
+    ],
+    [
+     229,
+     "combat:target:DoomImp10"
+    ],
+    [
+     253,
+     "a3:push"
+    ],
+    [
+     257,
+     "a3:done"
+    ],
+    [
+     270,
+     "combat:target:Demon14"
+    ],
+    [
+     286,
+     "combat:target:ShotgunGuy19"
+    ]
+   ]
+  }
+ ]
+}
