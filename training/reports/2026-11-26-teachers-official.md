@@ -116,3 +116,21 @@ Datasets:
 
 ## Tests
 `python -m pytest -q tests/test_teachers_*.py`: 154 passed, 1 skipped (the existing skip).
+
+## v2 datasets with screen (SPEC_VERSION official-2, collected 21:44-22:45)
+Collector change: envs are made with `render_buffers=True` whenever `"screen"` is in `spec.OBS_SHAPES`; every key of
+`spec.OBS_SHAPES` is saved (incl. `screen` (T,3,30,40) uint8); new options `--stage-episodes STAGE=E` and
+`--stage-exit-kind STAGE=KIND` (exit_kind from maps/splits.json); index rows and summaries carry `exit_kind`
+(`summary.json`: `by_exit_kind`, `by_stage_exit_kind`, counts include failed episodes). Smoke frame showed the exit switch face-on.
+Same noise as v1 (route: 0.1, clean every 2nd; explore: 0.1 on every episode). Because the S0/S1 switch maps have 1 episode,
+all 274 of them are clean (episode 0 is the clean slot).
+
+| Set | Episodes saved | Decisions | Size | Route exits by exit_kind (all episodes) |
+|---|---|---|---|---|
+| off_v2_route (S2+S3 b1-3 x2, S0+S1 switch b1-3 x1; seed 12) | 1,360 | 327,049 | 772 MB | switch 790/822, pad 570/592 (S3 54 deaths) |
+| off_v2_route_b4 (b4 x2; seed 32) | 269 | 87,189 | 208 MB | switch 139/154, pad 130/148 (S3 27 deaths, 5 timeouts; S1 1 timeout) |
+| off_v2_explore (S0 260, S1 300, S2 100, x1; seed 22) | 645 | 220,109 | 529 MB | S0 260/260, S1 295/300, S2 90/100 (timeouts only) |
+
+Switch-exit decisions in off_v2_route: S0 10,062, S1 15,388, S2 62,140, S3 81,516. 0 errors in all three runs; every set
+checked: index rows = npz files, 5 sampled episodes pass `validate_episode`, screens non-zero. Logs: `data/teacher/logs_v2/`
+(`route_b4.log` is a deliberately blocked duplicate; the real b4 log is `route_b4_run.log`).

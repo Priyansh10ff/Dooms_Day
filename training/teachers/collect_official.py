@@ -43,7 +43,14 @@ MIN_AVAILABLE_GIB = 2.5
 WAIT_MEMORY_S = 5.0
 MAX_WAIT_MEMORY_S = 600.0
 MAP_LUMP = "MAP01"
-OBS_KEYS = ("rays_dist", "rays_type", "ent_feat", "ent_type", "ent_mask", "vitals", "prev_action")
+
+def _obs_keys() -> tuple[str, ...]:
+    """Every observation key of the spec (official-2 adds "screen"), so the files never miss one."""
+    from official import spec
+    return tuple(spec.OBS_SHAPES)
+
+
+OBS_KEYS = _obs_keys()
 
 
 @dataclass(frozen=True)
@@ -73,15 +80,20 @@ class OffConfig:
     batches: tuple[int, ...] = ()      # restrict to these generator batches (() = all)
     map_ids: tuple[str, ...] = ()
     stage_maps: tuple[tuple[str, int], ...] = ()   # per-stage map cap, overrides maps_per_stage
+    stage_episodes: tuple[tuple[str, int], ...] = ()   # per-stage episodes per map, overrides episodes_per_map
+    stage_exit_kind: tuple[tuple[str, str], ...] = ()  # keep only maps of this exit_kind for the stage
 
 
-def train_maps(stages: tuple[str, ...], batches: tuple[int, ...] = ()) -> list[tuple[str, str]]:
-    """(map id, stage) of the train split, sorted."""
+def train_maps(stages: tuple[str, ...], batches: tuple[int, ...] = (),
+               exit_kind: dict[str, str] | None = None) -> list[tuple[str, str]]:
+    """(map id, stage) of the train split, sorted; exit_kind: stage -> required exit_kind."""
     out = []
     for _, e in _splits().entries("train"):
         mid = e["id"]
         st = mid.split("-")[0]
         if st not in stages:
+            continue
+        if exit_kind and st in exit_kind and e.get("exit_kind") != exit_kind[st]:
             continue
         if batches:
             rec = _record(mid)
@@ -93,6 +105,15 @@ def train_maps(stages: tuple[str, ...], batches: tuple[int, ...] = ()) -> list[t
 
 _SPLITS = None
 _WADS: dict[str, str] = {}
+_EXIT_KIND: dict[str, str] = {}
+
+
+def exit_kind_of(map_id: str) -> str:
+    """exit_kind ("switch" / "pad") from maps/splits.json, "?" when absent."""
+    if not _EXIT_KIND:
+        for _, e in _splits().entries("train"):
+            _EXIT_KIND[e["id"]] = e.get("exit_kind") or "?"
+    return _EXIT_KIND.get(map_id, "?")
 
 
 def _splits():
@@ -117,7 +138,8 @@ def _record(map_id: str) -> dict:
 
 
 def make_jobs(cfg: OffConfig) -> list[OffJob]:
-    maps = [m for m in train_maps(cfg.stages, cfg.batches) if not cfg.map_ids or m[0] in cfg.map_ids]
+    maps = [m for m in train_maps(cfg.stages, cfg.batches, dict(cfg.stage_exit_kind))
+            if not cfg.map_ids or m[0] in cfg.map_ids]
     caps = dict(cfg.stage_maps)
     if cfg.maps_per_stage or caps:
         rng = random.Random(cfg.seed)
@@ -129,8 +151,11 @@ def make_jobs(cfg: OffConfig) -> list[OffJob]:
             sel += sorted(ms[:n])
         maps = sel
     jobs, n = [], 0
-    for e in range(cfg.episodes_per_map):
+    eps_of = dict(cfg.stage_episodes)
+    for e in range(max([cfg.episodes_per_map, *eps_of.values()])):
         for mid, st in maps:
+            if e >= eps_of.get(st, cfg.episodes_per_map):
+                continue
             clean = cfg.clean_every > 0 and e % cfg.clean_every == 0
             jobs.append(OffJob(n, mid, st, cfg.seed * 1_000_003 + n, 0.0 if clean else cfg.noise))
             n += 1
@@ -154,7 +179,7 @@ def run_episode(job: OffJob, cfg: OffConfig, static_cache: dict) -> tuple[dict, 
     ctrl = (OfficialExploreTeacher(seed=job.seed) if cfg.teacher == "explore"
             else OfficialRouteTeacher(seed=job.seed))
     rng = np.random.default_rng(job.seed)
-    env = make_env(wad, MAP_LUMP, episode_ticks=cfg.episode_ticks, render_buffers=False)
+    env = make_env(wad, MAP_LUMP, episode_ticks=cfg.episode_ticks, render_buffers="screen" in OBS_KEYS)
     try:
         obs, info = env.reset(seed=job.seed % (2 ** 31))
         ctrl.reset(static)
@@ -208,7 +233,8 @@ def run_episode(job: OffJob, cfg: OffConfig, static_cache: dict) -> tuple[dict, 
     done[-1] = True
     arrays["done"] = done
     lab = arrays["action"]
-    summ = {"episode": job.episode, "map_id": job.map_id, "stage": job.stage, "seed": job.seed,
+    summ = {"episode": job.episode, "map_id": job.map_id, "stage": job.stage,
+            "exit_kind": exit_kind_of(job.map_id), "seed": job.seed,
             "noise": job.noise, "teacher": cfg.teacher, "length": T, "tic": T * 4,
             "success": bool(ps["exit_reached"]), "dead": bool(ps["dead"]),
             "timeout": bool(ps["timeout"]) and not ps["exit_reached"], "noisy_decisions": noisy,
@@ -273,10 +299,10 @@ def _worker(wid: int, jobs, cfg: OffConfig, results, stop) -> None:
         results.put(("done", wid, None))
 
 
-def stats(eps: list[dict], caps=(2100, 3150, 4200)) -> dict:
+def stats(eps: list[dict], caps=(2100, 3150, 4200), key: str = "stage") -> dict:
     out = {}
-    for st in sorted({e["stage"] for e in eps}):
-        sel = [e for e in eps if e["stage"] == st]
+    for st in sorted({str(e.get(key)) for e in eps}):
+        sel = [e for e in eps if str(e.get(key)) == st]
         n = len(sel)
         ok = [e for e in sel if e["success"]]
         out[st] = {"episodes": n, "exit": len(ok), "exit_rate": round(len(ok) / n, 3),
@@ -342,7 +368,7 @@ def collect(cfg: OffConfig) -> dict:
         with open(os.path.join(cfg.out, "index.jsonl"), "w", encoding="utf-8") as f:
             for e in eps:
                 if e.get("saved"):
-                    row = {k: e[k] for k in ("file", "map_id", "stage", "length", "tic",
+                    row = {k: e[k] for k in ("file", "map_id", "stage", "exit_kind", "length", "tic",
                                              "success", "seed", "noise", "teacher")}
                     row.update(wad=os.path.basename(train_wad(e["map_id"])), lump=MAP_LUMP,
                                episode_ticks=cfg.episode_ticks)
@@ -350,6 +376,9 @@ def collect(cfg: OffConfig) -> dict:
     summary = {"config": asdict(cfg), "jobs": len(jobs), "episodes": len(eps),
                "wall_s": round(time.time() - t0, 1), "errors": errors, "by_stage": stats(eps),
                "by_stage_clean": stats([e for e in eps if e["noise"] == 0]),
+               "by_exit_kind": stats(eps, key="exit_kind"),
+               "by_stage_exit_kind": stats([dict(e, sx=f"{e['stage']}-{e.get('exit_kind')}") for e in eps],
+                                           key="sx"),
                "failures": [{k: e.get(k) for k in ("map_id", "stage", "tic", "dead", "timeout",
                                                     "anchor_reached", "anchors", "anchor_kind",
                                                     "final_pos", "events")}
@@ -379,16 +408,23 @@ def parse_args(argv=None) -> OffConfig:
     ap.add_argument("--map-ids", nargs="*", default=[])
     ap.add_argument("--stage-maps", nargs="*", default=[], metavar="STAGE=N",
                     help="per-stage map cap, e.g. S2=150 (overrides --maps-per-stage)")
+    ap.add_argument("--stage-episodes", nargs="*", default=[], metavar="STAGE=E",
+                    help="per-stage episodes per map, e.g. S0=1 (overrides --episodes-per-map)")
+    ap.add_argument("--stage-exit-kind", nargs="*", default=[], metavar="STAGE=KIND",
+                    help="keep only maps with this exit_kind for the stage, e.g. S0=switch")
     a = ap.parse_args(argv)
     stage_maps = tuple((k, int(v)) for k, v in (x.split("=") for x in a.stage_maps))
+    stage_eps = tuple((k, int(v)) for k, v in (x.split("=") for x in a.stage_episodes))
+    stage_ek = tuple((k, v) for k, v in (x.split("=") for x in a.stage_exit_kind))
     return OffConfig(a.teacher, tuple(a.stages), a.maps_per_stage, a.episodes_per_map, a.episode_ticks,
                      a.noise, a.burst_max, a.clean_every, a.workers, a.seed, a.out, not a.no_save,
-                     a.keep_failures, tuple(a.batches), tuple(a.map_ids), stage_maps)
+                     a.keep_failures, tuple(a.batches), tuple(a.map_ids), stage_maps,
+                     stage_eps, stage_ek)
 
 
 def main(argv=None) -> int:
     s = collect(parse_args(argv))
-    print(json.dumps({k: s[k] for k in ("episodes", "wall_s", "by_stage", "errors")}, indent=1))
+    print(json.dumps({k: s[k] for k in ("episodes", "wall_s", "by_stage", "by_exit_kind", "errors")}, indent=1))
     return 0
 
 

@@ -1,0 +1,18 @@
+{
+ "split": "freedoom2",
+ "policy": "random",
+ "episodes": 20,
+ "maps": 10,
+ "exit_rate": 0.0,
+ "mean_yardstick": 0.6044047619047616,
+ "deaths": 14,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-26-official-random-fd2",
+ "mean_keys": 0.0,
+ "mean_doors": 0.55,
+ "mean_unlocked": 0.0,
+ "mean_cells": 14.3,
+ "mean_kills": 1.05
+}

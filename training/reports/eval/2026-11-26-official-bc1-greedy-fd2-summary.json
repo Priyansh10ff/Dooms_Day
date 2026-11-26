@@ -1,0 +1,18 @@
+{
+ "split": "freedoom2",
+ "policy": "runs/official/bc1.pt",
+ "episodes": 20,
+ "maps": 10,
+ "exit_rate": 0.0,
+ "mean_yardstick": 12.949642857142853,
+ "deaths": 9,
+ "episode_ticks": 4200,
+ "greedy": true,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-26-official-bc1-greedy-fd2",
+ "mean_keys": 0.0,
+ "mean_doors": 0.8,
+ "mean_unlocked": 0.0,
+ "mean_cells": 11.65,
+ "mean_kills": 3.75
+}

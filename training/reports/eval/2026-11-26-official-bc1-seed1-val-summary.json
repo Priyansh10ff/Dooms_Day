@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "runs/official/bc1.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.26666666666666666,
+ "mean_yardstick": 74.24686507936507,
+ "deaths": 1,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 1,
+ "lines": "reports/eval/2026-11-26-official-bc1-seed1-val",
+ "mean_keys": 0.3,
+ "mean_doors": 1.3833333333333333,
+ "mean_unlocked": 0.26666666666666666,
+ "mean_cells": 27.316666666666666,
+ "mean_kills": 0.45
+}
