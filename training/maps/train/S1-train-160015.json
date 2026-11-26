@@ -1,0 +1,297 @@
+{
+ "attempt": 0,
+ "batch": 3,
+ "config_file": "maps/gen_config_b3.json",
+ "counts": {
+  "corridors": 8,
+  "doors": 5,
+  "linedefs": 109,
+  "locked_doors": 0,
+  "loops": 0,
+  "monsters": 0,
+  "pickups": 3,
+  "rooms": 9,
+  "sectors": 25,
+  "things": 4
+ },
+ "failed_attempts": [],
+ "generator": "doomsday-mapgen",
+ "generator_version": "0.1.1",
+ "graph": {
+  "corridors": [
+   {
+    "a": 0,
+    "b": 1,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 0,
+    "b": 2,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 2,
+    "b": 3,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 3,
+    "b": 4,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 4,
+    "b": 5,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 5,
+    "b": 6,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 6,
+    "b": 7,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 3,
+    "b": 8,
+    "door": "normal",
+    "loop": false
+   }
+  ],
+  "exit_kind": "pad",
+  "exit_room": 7,
+  "key_room": null,
+  "lock": null,
+  "lock_color": null,
+  "lock_door_sector": null,
+  "room_sector": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "rooms": [
+   {
+    "h": 10,
+    "w": 8,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "h": 15,
+    "w": 9,
+    "x": -11,
+    "y": -2
+   },
+   {
+    "h": 11,
+    "w": 9,
+    "x": 2,
+    "y": -14
+   },
+   {
+    "h": 9,
+    "w": 16,
+    "x": -9,
+    "y": -27
+   },
+   {
+    "h": 10,
+    "w": 10,
+    "x": -27,
+    "y": -26
+   },
+   {
+    "h": 12,
+    "w": 10,
+    "x": -41,
+    "y": -25
+   },
+   {
+    "h": 14,
+    "w": 10,
+    "x": -56,
+    "y": -23
+   },
+   {
+    "h": 12,
+    "w": 8,
+    "x": -54,
+    "y": -43
+   },
+   {
+    "h": 9,
+    "w": 10,
+    "x": 12,
+    "y": -27
+   }
+  ],
+  "start_room": 0
+ },
+ "mods": [],
+ "params": {
+  "alt_theme_prob": 0.2,
+  "chain_bias": 0.5,
+  "corr_heights": [
+   72,
+   96,
+   128
+  ],
+  "corr_len": [
+   1,
+   8
+  ],
+  "corr_width": [
+   2,
+   3
+  ],
+  "door_prob": 0.6,
+  "exit_kinds": [
+   "pad",
+   "switch"
+  ],
+  "floor_steps": [
+   -24,
+   -16,
+   -8,
+   0,
+   0,
+   0,
+   8,
+   16,
+   24
+  ],
+  "key_colors": [
+   "blue",
+   "yellow",
+   "red"
+  ],
+  "keys": false,
+  "layout_tries": 600,
+  "light": [
+   112,
+   240
+  ],
+  "loop_prob": 0.6,
+  "max_attempts": 12,
+  "max_loops": 3,
+  "monster_weights": {
+   "demon": 0.15,
+   "imp": 0.3,
+   "shotgunguy": 0.25,
+   "zombieman": 0.3
+  },
+  "monsters": [
+   0,
+   0
+  ],
+  "pickup_weights": {
+   "clip": 0.2,
+   "greenarmor": 0.08,
+   "healthbonus": 0.05,
+   "medikit": 0.15,
+   "shells": 0.2,
+   "shotgun": 0.12,
+   "stimpack": 0.2
+  },
+  "pickups": [
+   0,
+   3
+  ],
+  "room_heights": [
+   96,
+   128,
+   160,
+   192,
+   256
+  ],
+  "room_size": [
+   6,
+   16
+  ],
+  "rooms": [
+   8,
+   14
+  ],
+  "skull_key_prob": 0.3,
+  "stage_name": "doors"
+ },
+ "seed": 160015,
+ "split": "train",
+ "stage": "S1",
+ "themes": [
+  "tech",
+  "brick",
+  "wood",
+  "cement",
+  "brown",
+  "rock"
+ ],
+ "things": [
+  {
+   "class": "DoomPlayer",
+   "role": "start",
+   "room": 0,
+   "type": 1,
+   "x": 144,
+   "y": 240
+  },
+  {
+   "class": "Clip",
+   "role": "pickup",
+   "room": 6,
+   "type": 2007,
+   "x": -1648,
+   "y": -560
+  },
+  {
+   "class": "Medikit",
+   "role": "pickup",
+   "room": 6,
+   "type": 2012,
+   "x": -1744,
+   "y": -464
+  },
+  {
+   "class": "Clip",
+   "role": "pickup",
+   "room": 2,
+   "type": 2007,
+   "x": 144,
+   "y": -272
+  }
+ ],
+ "validation": {
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "objects": {
+    "Clip": 2,
+    "DoomPlayer": 1,
+    "Medikit": 1
+   },
+   "ok": true,
+   "problems": [],
+   "spawn": [
+    144.0,
+    240.0
+   ]
+  },
+  "static_problems": []
+ }
+}

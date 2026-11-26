@@ -1,0 +1,38 @@
+{
+  "decode": "sample",
+  "model": {
+    "core_hidden": 256,
+    "entity_attn_heads": 4,
+    "entity_mlp_hidden": 64,
+    "entity_pool_heads": 4,
+    "entity_token_dim": 64,
+    "entity_type_embed_dim": 16,
+    "fusion_dim": 256,
+    "goal_head": true,
+    "gru_retention_max": 256.0,
+    "gru_retention_min": 2.0,
+    "gru_update_bias_init": true,
+    "init_scheme": "orthogonal",
+    "learned_token_init_std": 0.02,
+    "n_key_bits": 6,
+    "orthogonal_hidden_gain": 1.4142135623730951,
+    "orthogonal_unit_gain": 1.0,
+    "policy_head_init_gain": 0.01,
+    "prev_action_dim": 16,
+    "ray_conv_channels": [
+      32,
+      32,
+      64
+    ],
+    "ray_conv_kernel": 5,
+    "ray_conv_stride": 2,
+    "ray_dim": 128,
+    "ray_type_embed_dim": 8,
+    "recurrent": true,
+    "vitals_dim": 32,
+    "vitals_hidden": 64
+  },
+  "seed": 0,
+  "source": "random-init seed 0",
+  "spec_version": "official-1"
+}

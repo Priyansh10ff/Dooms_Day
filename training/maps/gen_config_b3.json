@@ -1,0 +1,179 @@
+{
+ "_comment": "Batch-3 TRAIN generator config (maps/build_batch3.py). Copy of gen_config_b2.json with bigger maps and heavier combat (Freedoom diagnosis 2026-11-26, causes A+B): rooms S0 [6,12], S1-S3 [8,14]; room_size [6,16]; corr_len [1,8]; layout_tries 600; max_loops 3; S3 monsters [6,14] incl. demon, pickups [6,12] weighted to health/ammo/shotgun; S1/S2 get a few pickups. Train split only; val2 section is the small new validation set (val themes, own seed block). gen_config.json and gen_config_b2.json unchanged.",
+ "defaults": {
+  "max_attempts": 12,
+  "layout_tries": 600,
+  "rooms": [
+   6,
+   12
+  ],
+  "room_size": [
+   6,
+   16
+  ],
+  "corr_len": [
+   1,
+   8
+  ],
+  "corr_width": [
+   2,
+   3
+  ],
+  "chain_bias": 0.5,
+  "loop_prob": 0.6,
+  "max_loops": 3,
+  "floor_steps": [
+   -24,
+   -16,
+   -8,
+   0,
+   0,
+   0,
+   8,
+   16,
+   24
+  ],
+  "room_heights": [
+   96,
+   128,
+   160,
+   192,
+   256
+  ],
+  "corr_heights": [
+   72,
+   96,
+   128
+  ],
+  "light": [
+   112,
+   240
+  ],
+  "alt_theme_prob": 0.2,
+  "door_prob": 0.0,
+  "keys": false,
+  "key_colors": [
+   "blue",
+   "yellow",
+   "red"
+  ],
+  "skull_key_prob": 0.3,
+  "exit_kinds": [
+   "pad",
+   "switch"
+  ],
+  "monsters": [
+   0,
+   0
+  ],
+  "monster_weights": {
+   "zombieman": 0.3,
+   "shotgunguy": 0.25,
+   "imp": 0.3,
+   "demon": 0.15
+  },
+  "pickups": [
+   0,
+   0
+  ],
+  "pickup_weights": {
+   "stimpack": 0.2,
+   "medikit": 0.15,
+   "healthbonus": 0.05,
+   "greenarmor": 0.08,
+   "clip": 0.2,
+   "shells": 0.2,
+   "shotgun": 0.12
+  }
+ },
+ "stages": {
+  "S0": {
+   "stage_name": "nav-only"
+  },
+  "S1": {
+   "stage_name": "doors",
+   "door_prob": 0.6,
+   "rooms": [
+    8,
+    14
+   ],
+   "pickups": [
+    0,
+    3
+   ]
+  },
+  "S2": {
+   "stage_name": "keycard+locked-door",
+   "door_prob": 0.5,
+   "keys": true,
+   "rooms": [
+    8,
+    14
+   ],
+   "pickups": [
+    0,
+    3
+   ]
+  },
+  "S3": {
+   "stage_name": "full",
+   "door_prob": 0.5,
+   "keys": true,
+   "rooms": [
+    8,
+    14
+   ],
+   "monsters": [
+    6,
+    14
+   ],
+   "pickups": [
+    6,
+    12
+   ]
+  }
+ },
+ "splits": {
+  "train": {
+   "seed_range": [
+    100000,
+    199999
+   ],
+   "themes": [
+    "tech",
+    "brick",
+    "wood",
+    "cement",
+    "brown",
+    "rock"
+   ]
+  },
+  "val2": {
+   "seed_range": [
+    600000,
+    699999
+   ],
+   "themes": [
+    "metal",
+    "aqua"
+   ],
+   "_note": "small second validation set with batch-3/4 settings; evaluation only, refused in training"
+  }
+ },
+ "batch": {
+  "id": 3,
+  "seed_base": {
+   "S0": 150000,
+   "S1": 160000,
+   "S2": 170000,
+   "S3": 180000
+  },
+  "val2_seed_base": {
+   "S0": 610000,
+   "S1": 620000,
+   "S2": 630000,
+   "S3": 640000
+  },
+  "_note": "batch-3 train seeds: stage base + k (k>=1); disjoint from batch 1 (1000xx-1030xx), batch 2 (11-14xxxx), val (5xxxxx), heldout (9xxxxx)"
+ }
+}

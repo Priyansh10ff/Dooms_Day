@@ -1,0 +1,101 @@
+"""Teachers driven through the official env (teachers/official_drive.py): engine-free tests."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+
+from official import spec
+from teachers.controller import turn_bin
+from teachers.official_drive import (FRAME_SKIP, TURN_START_DEG, TURN_STEP_DEG, OfficialRouteTeacher,
+                                     TurnModel, keys_held_of, visible_sightings)
+
+
+def _model_after(executed_turns: list[int]) -> TurnModel:
+    m = TurnModel()
+    for t in executed_turns:
+        m.update(t)
+    return m
+
+
+def test_turn_model_matches_probe() -> None:
+    m = TurnModel()
+    assert m.expected() == TURN_START_DEG[0]
+    m = _model_after([0, 0])                      # past the start lag, nothing held
+    assert m.expected() == TURN_STEP_DEG[0]       # a fresh tap: 7 deg
+    m.update(1)
+    assert m.expected() == TURN_STEP_DEG[1]
+    m.update(1)
+    assert m.expected() == TURN_STEP_DEG[2]
+    m.update(2)                                   # direction switch keeps the fast rate
+    assert m.expected() == TURN_STEP_DEG[2]
+    m.update(0)                                   # release resets
+    assert m.expected() == TURN_STEP_DEG[0]
+    m.reset()
+    assert m.expected() == TURN_START_DEG[0]
+
+
+def test_turn_bins_sign_and_tap_threshold() -> None:
+    bins = _model_after([0, 0]).bins()
+    assert len(bins) == spec.HEAD_SIZES[2]
+    # positive error = target to the left (counter-clockwise) -> head 1 (left)
+    assert turn_bin(20.0, bins, FRAME_SKIP) == 1
+    assert turn_bin(-20.0, bins, FRAME_SKIP) == 2
+    assert turn_bin(3.0, bins, FRAME_SKIP) == 0      # under half a tap: no turn
+    assert turn_bin(4.0, bins, FRAME_SKIP) == 1      # over half a tap: tap
+    # the heading change the controller assumes for head 1 is +7.03 deg
+    assert abs(-FRAME_SKIP * bins[1] - TURN_STEP_DEG[0]) < 1e-9
+
+
+def test_keys_held_card_or_skull() -> None:
+    v = np.zeros(spec.N_VITALS, np.float32)
+    v[8] = 1          # blue card
+    v[13] = 1         # red skull
+    assert keys_held_of(v) == {"blue": True, "yellow": False, "red": True}
+
+
+def _obj(i, name, x, y, cat="Monster"):
+    return SimpleNamespace(id=i, name=name, category=cat, position_x=x, position_y=y,
+                           velocity_x=0.0, velocity_y=0.0)
+
+
+def _ents(rows):
+    f = np.zeros((spec.MAX_ENTITIES, 5), np.float32)
+    t = np.zeros(spec.MAX_ENTITIES, np.int64)
+    m = np.zeros(spec.MAX_ENTITIES, np.int8)
+    for k, (d, ang, typ) in enumerate(rows):
+        f[k] = [d / 1024.0, np.sin(ang), np.cos(ang), 0, 0]
+        t[k], m[k] = typ, 1
+    return {"visible_entities": {"features": f, "entity_type": t, "mask": m}}
+
+
+def test_visible_sightings_matches_rows_only() -> None:
+    objs = [_obj(1, "DoomImp", 100.0, 0.0), _obj(2, "Zombieman", 0.0, 300.0),
+            _obj(3, "Medikit", 50.0, 50.0, "Health"), _obj(9, "DoomPlayer", 0.0, 0.0, "Self")]
+    # player at origin facing +x (angle 0). Row 0: imp straight ahead; row 1: health item;
+    # row 2: an enemy row with no object near it (out of tolerance) -> dropped.
+    obs = _ents([(100.0, 0.0, 3), (70.7, np.pi / 4, 5), (500.0, -1.0, 2)])
+    mons, proj = visible_sightings(obs, objs, 0.0, 0.0, 0.0)
+    assert [m.id for m in mons] == [1] and proj == []
+    # the zombieman is not in view (no row) -> never a target
+    assert all(m.id != 2 for m in mons)
+
+
+def test_visible_sightings_deterministic_and_empty() -> None:
+    objs = [_obj(1, "DoomImp", 100.0, 0.0)]
+    obs = _ents([(100.0, 0.0, 3)])
+    a = visible_sightings(obs, objs, 0.0, 0.0, 0.0)
+    b = visible_sightings(obs, objs, 0.0, 0.0, 0.0)
+    assert a == b
+    assert visible_sightings(_ents([]), objs, 0.0, 0.0, 0.0) == ([], [])
+
+
+def test_clean_step_is_not_an_override() -> None:
+    t = OfficialRouteTeacher(seed=0)
+    t._off_reset()
+    t.last_label = np.array([1, 0, 1, 0, 0, 1], np.int64)     # controller label, speed 1
+    t.observe_executed(np.array([1, 0, 1, 0, 0, 0], np.int64))  # executed spec heads (weapon 0)
+    pa = t._ctrl_obs({})["prev_action"]
+    assert np.array_equal(pa, t.last_label)
+    t.observe_executed(np.array([2, 0, 0, 0, 0, 0], np.int64))  # a noise step differs
+    assert not np.array_equal(t._ctrl_obs({})["prev_action"], t.last_label)

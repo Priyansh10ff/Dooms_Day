@@ -1,0 +1,314 @@
+{
+ "attempt": 0,
+ "batch": 3,
+ "config_file": "maps/gen_config_b3.json",
+ "counts": {
+  "corridors": 10,
+  "doors": 5,
+  "linedefs": 122,
+  "locked_doors": 1,
+  "loops": 1,
+  "monsters": 0,
+  "pickups": 1,
+  "rooms": 10,
+  "sectors": 27,
+  "things": 3
+ },
+ "failed_attempts": [],
+ "generator": "doomsday-mapgen",
+ "generator_version": "0.1.1",
+ "graph": {
+  "corridors": [
+   {
+    "a": 0,
+    "b": 1,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 1,
+    "b": 2,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 2,
+    "b": 3,
+    "door": "yellow",
+    "loop": false
+   },
+   {
+    "a": 3,
+    "b": 4,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 1,
+    "b": 5,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 5,
+    "b": 6,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 5,
+    "b": 7,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 7,
+    "b": 8,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 4,
+    "b": 9,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 8,
+    "b": 6,
+    "door": null,
+    "loop": true
+   }
+  ],
+  "exit_kind": "pad",
+  "exit_room": 9,
+  "key_room": 8,
+  "lock": 2,
+  "lock_color": "yellow",
+  "lock_door_sector": 14,
+  "room_sector": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "rooms": [
+   {
+    "h": 13,
+    "w": 9,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "h": 15,
+    "w": 8,
+    "x": -1,
+    "y": -20
+   },
+   {
+    "h": 8,
+    "w": 9,
+    "x": -11,
+    "y": -20
+   },
+   {
+    "h": 12,
+    "w": 9,
+    "x": -21,
+    "y": -24
+   },
+   {
+    "h": 6,
+    "w": 16,
+    "x": -28,
+    "y": -5
+   },
+   {
+    "h": 15,
+    "w": 14,
+    "x": -5,
+    "y": -40
+   },
+   {
+    "h": 8,
+    "w": 6,
+    "x": -14,
+    "y": -42
+   },
+   {
+    "h": 16,
+    "w": 15,
+    "x": 2,
+    "y": -57
+   },
+   {
+    "h": 8,
+    "w": 11,
+    "x": -14,
+    "y": -54
+   },
+   {
+    "h": 12,
+    "w": 12,
+    "x": -42,
+    "y": -9
+   }
+  ],
+  "start_room": 0
+ },
+ "mods": [],
+ "params": {
+  "alt_theme_prob": 0.2,
+  "chain_bias": 0.5,
+  "corr_heights": [
+   72,
+   96,
+   128
+  ],
+  "corr_len": [
+   1,
+   8
+  ],
+  "corr_width": [
+   2,
+   3
+  ],
+  "door_prob": 0.5,
+  "exit_kinds": [
+   "pad",
+   "switch"
+  ],
+  "floor_steps": [
+   -24,
+   -16,
+   -8,
+   0,
+   0,
+   0,
+   8,
+   16,
+   24
+  ],
+  "key_colors": [
+   "blue",
+   "yellow",
+   "red"
+  ],
+  "keys": true,
+  "layout_tries": 600,
+  "light": [
+   112,
+   240
+  ],
+  "loop_prob": 0.6,
+  "max_attempts": 12,
+  "max_loops": 3,
+  "monster_weights": {
+   "demon": 0.15,
+   "imp": 0.3,
+   "shotgunguy": 0.25,
+   "zombieman": 0.3
+  },
+  "monsters": [
+   0,
+   0
+  ],
+  "pickup_weights": {
+   "clip": 0.2,
+   "greenarmor": 0.08,
+   "healthbonus": 0.05,
+   "medikit": 0.15,
+   "shells": 0.2,
+   "shotgun": 0.12,
+   "stimpack": 0.2
+  },
+  "pickups": [
+   0,
+   3
+  ],
+  "room_heights": [
+   96,
+   128,
+   160,
+   192,
+   256
+  ],
+  "room_size": [
+   6,
+   16
+  ],
+  "rooms": [
+   8,
+   14
+  ],
+  "skull_key_prob": 0.3,
+  "stage_name": "keycard+locked-door"
+ },
+ "seed": 170066,
+ "split": "train",
+ "stage": "S2",
+ "themes": [
+  "tech",
+  "brick",
+  "wood",
+  "cement",
+  "brown",
+  "rock"
+ ],
+ "things": [
+  {
+   "class": "DoomPlayer",
+   "role": "start",
+   "room": 0,
+   "type": 1,
+   "x": 80,
+   "y": 80
+  },
+  {
+   "class": "YellowSkull",
+   "role": "key",
+   "room": 8,
+   "type": 39,
+   "x": -240,
+   "y": -1520
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 2,
+   "type": 2011,
+   "x": -112,
+   "y": -432
+  }
+ ],
+ "validation": {
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "locked_with_key_ceil": 96.0,
+   "locked_without_key": {
+    "ceil_after": 48.0,
+    "ceil_before": 48.0,
+    "message": "Yellow key needed for this door."
+   },
+   "objects": {
+    "DoomPlayer": 1,
+    "Stimpack": 1,
+    "YellowSkull": 1
+   },
+   "ok": true,
+   "problems": [],
+   "spawn": [
+    80.0,
+    80.0
+   ]
+  },
+  "static_problems": []
+ }
+}

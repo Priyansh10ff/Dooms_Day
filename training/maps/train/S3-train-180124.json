@@ -1,0 +1,451 @@
+{
+ "attempt": 1,
+ "batch": 3,
+ "config_file": "maps/gen_config_b3.json",
+ "counts": {
+  "corridors": 8,
+  "doors": 6,
+  "linedefs": 103,
+  "locked_doors": 1,
+  "loops": 1,
+  "monsters": 10,
+  "pickups": 10,
+  "rooms": 8,
+  "sectors": 23,
+  "things": 22
+ },
+ "failed_attempts": [
+  "attempt 0: no side branch for the key off the start->lock path"
+ ],
+ "generator": "doomsday-mapgen",
+ "generator_version": "0.1.1",
+ "graph": {
+  "corridors": [
+   {
+    "a": 0,
+    "b": 1,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 1,
+    "b": 2,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 2,
+    "b": 3,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 1,
+    "b": 4,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 4,
+    "b": 5,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 5,
+    "b": 6,
+    "door": "yellow",
+    "loop": false
+   },
+   {
+    "a": 6,
+    "b": 7,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 2,
+    "b": 4,
+    "door": "normal",
+    "loop": true
+   }
+  ],
+  "exit_kind": "switch",
+  "exit_room": 7,
+  "key_room": 3,
+  "lock": 5,
+  "lock_color": "yellow",
+  "lock_door_sector": 17,
+  "room_sector": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "rooms": [
+   {
+    "h": 11,
+    "w": 6,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "h": 16,
+    "w": 12,
+    "x": -17,
+    "y": -1
+   },
+   {
+    "h": 16,
+    "w": 12,
+    "x": -33,
+    "y": -7
+   },
+   {
+    "h": 14,
+    "w": 6,
+    "x": -45,
+    "y": -6
+   },
+   {
+    "h": 8,
+    "w": 6,
+    "x": -13,
+    "y": -10
+   },
+   {
+    "h": 9,
+    "w": 6,
+    "x": -12,
+    "y": -25
+   },
+   {
+    "h": 12,
+    "w": 13,
+    "x": -5,
+    "y": -26
+   },
+   {
+    "h": 16,
+    "w": 12,
+    "x": 14,
+    "y": -26
+   }
+  ],
+  "start_room": 0
+ },
+ "mods": [],
+ "params": {
+  "alt_theme_prob": 0.2,
+  "chain_bias": 0.5,
+  "corr_heights": [
+   72,
+   96,
+   128
+  ],
+  "corr_len": [
+   1,
+   8
+  ],
+  "corr_width": [
+   2,
+   3
+  ],
+  "door_prob": 0.5,
+  "exit_kinds": [
+   "pad",
+   "switch"
+  ],
+  "floor_steps": [
+   -24,
+   -16,
+   -8,
+   0,
+   0,
+   0,
+   8,
+   16,
+   24
+  ],
+  "key_colors": [
+   "blue",
+   "yellow",
+   "red"
+  ],
+  "keys": true,
+  "layout_tries": 600,
+  "light": [
+   112,
+   240
+  ],
+  "loop_prob": 0.6,
+  "max_attempts": 12,
+  "max_loops": 3,
+  "monster_weights": {
+   "demon": 0.15,
+   "imp": 0.3,
+   "shotgunguy": 0.25,
+   "zombieman": 0.3
+  },
+  "monsters": [
+   6,
+   14
+  ],
+  "pickup_weights": {
+   "clip": 0.2,
+   "greenarmor": 0.08,
+   "healthbonus": 0.05,
+   "medikit": 0.15,
+   "shells": 0.2,
+   "shotgun": 0.12,
+   "stimpack": 0.2
+  },
+  "pickups": [
+   6,
+   12
+  ],
+  "room_heights": [
+   96,
+   128,
+   160,
+   192,
+   256
+  ],
+  "room_size": [
+   6,
+   16
+  ],
+  "rooms": [
+   8,
+   14
+  ],
+  "skull_key_prob": 0.3,
+  "stage_name": "full"
+ },
+ "seed": 180124,
+ "split": "train",
+ "stage": "S3",
+ "themes": [
+  "tech",
+  "brick",
+  "wood",
+  "cement",
+  "brown",
+  "rock"
+ ],
+ "things": [
+  {
+   "class": "DoomPlayer",
+   "role": "start",
+   "room": 0,
+   "type": 1,
+   "x": 80,
+   "y": 304
+  },
+  {
+   "class": "YellowSkull",
+   "role": "key",
+   "room": 3,
+   "type": 39,
+   "x": -1360,
+   "y": -16
+  },
+  {
+   "class": "ShotgunGuy",
+   "role": "monster",
+   "room": 3,
+   "type": 9,
+   "x": -1392,
+   "y": -80
+  },
+  {
+   "class": "Demon",
+   "role": "monster",
+   "room": 2,
+   "type": 3002,
+   "x": -912,
+   "y": 144
+  },
+  {
+   "class": "ShotgunGuy",
+   "role": "monster",
+   "room": 7,
+   "type": 9,
+   "x": 560,
+   "y": -560
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 4,
+   "type": 3004,
+   "x": -336,
+   "y": -112
+  },
+  {
+   "class": "DoomImp",
+   "role": "monster",
+   "room": 1,
+   "type": 3001,
+   "x": -272,
+   "y": 240
+  },
+  {
+   "class": "ShotgunGuy",
+   "role": "monster",
+   "room": 3,
+   "type": 9,
+   "x": -1328,
+   "y": -112
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 1,
+   "type": 3004,
+   "x": -272,
+   "y": 112
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 5,
+   "type": 3004,
+   "x": -304,
+   "y": -592
+  },
+  {
+   "class": "DoomImp",
+   "role": "monster",
+   "room": 3,
+   "type": 3001,
+   "x": -1392,
+   "y": 208
+  },
+  {
+   "class": "DoomImp",
+   "role": "monster",
+   "room": 2,
+   "type": 3001,
+   "x": -1008,
+   "y": 144
+  },
+  {
+   "class": "Clip",
+   "role": "pickup",
+   "room": 3,
+   "type": 2007,
+   "x": -1392,
+   "y": -144
+  },
+  {
+   "class": "Medikit",
+   "role": "pickup",
+   "room": 3,
+   "type": 2012,
+   "x": -1360,
+   "y": 80
+  },
+  {
+   "class": "GreenArmor",
+   "role": "pickup",
+   "room": 2,
+   "type": 2018,
+   "x": -784,
+   "y": -16
+  },
+  {
+   "class": "Shell",
+   "role": "pickup",
+   "room": 2,
+   "type": 2008,
+   "x": -848,
+   "y": -80
+  },
+  {
+   "class": "Shell",
+   "role": "pickup",
+   "room": 3,
+   "type": 2008,
+   "x": -1296,
+   "y": 48
+  },
+  {
+   "class": "Shotgun",
+   "role": "pickup",
+   "room": 6,
+   "type": 2001,
+   "x": 112,
+   "y": -784
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 5,
+   "type": 2011,
+   "x": -240,
+   "y": -656
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 5,
+   "type": 2011,
+   "x": -304,
+   "y": -720
+  },
+  {
+   "class": "Shell",
+   "role": "pickup",
+   "room": 6,
+   "type": 2008,
+   "x": 112,
+   "y": -560
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 2,
+   "type": 2011,
+   "x": -944,
+   "y": 80
+  }
+ ],
+ "validation": {
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "locked_with_key_ceil": 48.0,
+   "locked_without_key": {
+    "ceil_after": 0.0,
+    "ceil_before": 0.0,
+    "message": "Yellow key needed for this door."
+   },
+   "objects": {
+    "Clip": 1,
+    "Demon": 1,
+    "DoomImp": 3,
+    "DoomPlayer": 1,
+    "GreenArmor": 1,
+    "Medikit": 1,
+    "Shell": 3,
+    "Shotgun": 1,
+    "ShotgunGuy": 3,
+    "Stimpack": 3,
+    "YellowSkull": 1,
+    "Zombieman": 3
+   },
+   "ok": true,
+   "problems": [],
+   "spawn": [
+    80.0,
+    304.0
+   ]
+  },
+  "static_problems": []
+ }
+}

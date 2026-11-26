@@ -1,0 +1,41 @@
+{
+ "_comment": "Official-env curriculum for batch 4 (2026-11-26): config_mixed_plr.json with bundle_id train-all-b4 (train-all-b3 members in order, then batch 4: switch-opened doors, walk-over-opened doors, damaging floors) and an official_env block. The adapter builds each episode's env as doom_env.make_env(**scheduler.official_env_args(choice)) = make_env(bundle_path, choice.lump, episode_ticks=choice.episode_ticks). episode_ticks is drawn uniformly on [min, max] in steps of `step` from SHA-256(seed, episode index), not from the shared rng, so map choices equal config_mixed_plr.json's for the same seed and history. NOTE: $DOOMSDAY_TRAIN_BUNDLE, if set, overrides bundle_id. Enable with DOOMSDAY_CURRICULUM_CONFIG=curriculum/config_official_b4.json. Training only.",
+ "_status": "ALL THRESHOLDS, WINDOWS AND PROPORTIONS BELOW ARE UNMEASURED PLACEHOLDERS. No agent has trained on generated maps yet; set them from a measured random baseline and learning curve per stage before relying on them.",
+ "stages": [
+  "S0",
+  "S1",
+  "S2",
+  "S3"
+ ],
+ "promotion": {
+  "threshold": {
+   "S0": 0.6,
+   "S1": 0.6,
+   "S2": 0.5
+  },
+  "window": 200,
+  "count_replay_episodes": false
+ },
+ "replay": {
+  "fraction": 0.75,
+  "stage_weights": "uniform"
+ },
+ "map_order": "plr",
+ "plr": {
+  "rho": 0.5,
+  "beta": 1.0,
+  "window": 5,
+  "progress_weight": 0.0
+ },
+ "seed": 0,
+ "bundle_id": "train-all-b4",
+ "_plr_note": "beta 1.0 and rho 0.5 set by the coordinator (2026-11-26 06:00): at beta 0.3 the 24 parallel envs crowded onto 4-8 maps per stage; 1.0 keeps the failure preference but spreads draws.",
+ "official_env": {
+  "episode_ticks": {
+   "min": 2100,
+   "max": 4200,
+   "step": 35
+  },
+  "_note": "evaluation caps are 2100-4200 tics per map (docs/CONTRACT.md section 5); add by_stage {S0: {min, max}, ...} to vary per stage"
+ }
+}

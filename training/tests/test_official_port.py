@@ -1,0 +1,293 @@
+"""Tests for the official-wrapper port: spec mapping, adapter, score/reward, BC format,
+trainer plumbing, run_doom dispatch. Engine tests skip when free RAM is low."""
+from __future__ import annotations
+
+import dataclasses
+import itertools
+
+import gymnasium as gym
+import numpy as np
+import pytest
+
+from official import spec as S
+from official.score import ScoreTracker, yardstick_score
+
+
+# ------------------------------------------------------------------ spec mapping
+def test_heads_buttons_roundtrip_all_combinations() -> None:
+    for a in itertools.product(*[range(n) for n in S.HEAD_SIZES]):
+        b = S.heads_to_buttons(a)
+        assert b.shape == (9,) and b.dtype == np.int8 and set(np.unique(b)) <= {0, 1}
+        assert not (b[S.B_FWD] and b[S.B_BACK]) and not (b[S.B_LEFT] and b[S.B_RIGHT])
+        assert not (b[S.B_TURN_L] and b[S.B_TURN_R])
+        assert np.array_equal(S.buttons_to_heads(b), np.array(a))
+
+
+def test_obs_from_official_matches_spec_and_space() -> None:
+    from doom_env import observation_space
+    from official.env import observation_space as our_space
+    raw = observation_space().sample()
+    o = S.obs_from_official(raw, np.array([1, 2, 0, 1, 0, 1]))
+    assert set(o) == set(S.OBS_SHAPES)
+    for k, (shape, dt) in S.OBS_SHAPES.items():
+        assert o[k].shape == shape and o[k].dtype == np.dtype(dt), k
+    assert our_space().contains(o)
+    z = S.obs_from_official(raw)
+    assert np.array_equal(z["prev_action"], np.zeros(6, np.int64))
+
+
+# ------------------------------------------------------------------ score tracker
+def _priv(**kw):
+    base = dict(tic=1, x=10.0, y=10.0, health=100.0, kills=0, damage_taken=0.0, keys=np.zeros(6),
+                dead=False, exit_reached=False, finished=False,
+                sector_floor=np.zeros(3), sector_ceiling=np.array([128.0, 0.0, 0.0]),
+                door_lock=np.array([-1, 0, 2]))
+    base.update(kw)
+    return base
+
+
+def test_tracker_cells_doors_kills_death() -> None:
+    tr = ScoreTracker()
+    tr.reset(_priv(), 2100)
+    assert tr.values["cells"] == 1
+    for _ in range(50):   # spinning in place earns nothing
+        v = tr.update(_priv(tic=10), False, False, False)
+    assert v["cells"] == 1
+    v = tr.update(_priv(tic=20, x=10 + 128 * 3), False, False, False)
+    assert v["cells"] == 2
+    v = tr.update(_priv(tic=30, sector_ceiling=np.array([128.0, 72.0, 0.0])), False, False, False)
+    assert v["doors"] == 1 and v["unlocked"] == 0
+    v = tr.update(_priv(tic=40, sector_ceiling=np.array([128.0, 0.0, 72.0]), kills=2), False, False, False)
+    assert v["doors"] == 2 and v["unlocked"] == 1 and v["kills"] == 2     # opened doors stay counted
+    v = tr.update(_priv(tic=1050, dead=True, finished=True), True, True, False)
+    assert v["dead"] == 1 and abs(v["death_frac"] - 0.5) < 1e-6
+
+
+def test_yardstick_exit_dominates() -> None:
+    base = dict(exit=0.0, keys=0.0, doors=0.0, unlocked=0.0, cells=10.0, kills=0.0, damage=0.0, dead=0.0,
+                death_frac=0.0, health=50.0, time_frac=0.2)
+    assert yardstick_score({**base, "exit": 1.0}) > yardstick_score(base) + 90
+    assert yardstick_score({**base, "dead": 1.0, "death_frac": 0.9}) < yardstick_score({**base, "dead": 1.0})
+
+
+# ------------------------------------------------------------------ reward
+def _comp(**kw):
+    d = dict(exit=0.0, keys=0.0, doors=0.0, unlocked=0.0, cells=0.0, kills=0.0, damage=0.0, dead=0.0,
+             death_frac=0.0, health=100.0, time_frac=0.5)
+    d.update(kw)
+    return d
+
+
+def test_official_score_preset_validates_and_rejects_bad() -> None:
+    from configs.reward_config import OFFICIAL_SCORE_REWARD as R
+    from rewards.validate import RewardConfigError, check_official_score_setup
+    check_official_score_setup(R)
+    for bad in (dict(exit=5.0), dict(death=0.0), dict(time=0.01), dict(kill=-1.0)):
+        with pytest.raises(RewardConfigError):
+            check_official_score_setup(dataclasses.replace(R, **bad))
+
+
+def test_step_reward_terms() -> None:
+    from configs.reward_config import OFFICIAL_SCORE_REWARD as R
+    from rewards.official_score import step_reward
+    r, t = step_reward(_comp(), _comp(cells=1.0, keys=1.0), R)
+    assert t["cells"] == pytest.approx(R.cell) and t["keys"] == pytest.approx(R.key)
+    _, t = step_reward(_comp(cells=R.cell_cap), _comp(cells=R.cell_cap + 5), R)
+    assert t["cells"] == 0.0                     # cap
+    r_exit, _ = step_reward(_comp(), _comp(exit=1.0), R)
+    r_death, _ = step_reward(_comp(), _comp(dead=1.0, death_frac=1.0), R)
+    assert r_exit > R.exit and r_death <= -(R.death + R.early_death) + 1e-9
+    # dying now is never better than waiting out the full clock
+    assert r_death < -R.time * R.max_episode_decisions
+
+
+# ------------------------------------------------------------------ BC format
+def _episode(t: int = 5) -> dict:
+    rng = np.random.default_rng(0)
+    a = {k: np.zeros((t,) + shape, np.dtype(dt)) for k, (shape, dt) in S.OBS_SHAPES.items()}
+    ex = np.stack([np.array([rng.integers(n) for n in S.HEAD_SIZES]) for _ in range(t)]).astype(np.int64)
+    a["executed_action"] = ex
+    a["action"] = ex.copy()
+    a["prev_action"] = np.concatenate([np.zeros((1, 6), np.int64), ex[:-1]])
+    a["goal_mode"] = np.zeros(t, np.int64)
+    return a
+
+
+def test_bc_validate_episode() -> None:
+    from official.bc_data import BCFormatError, validate_episode
+    a = _episode()
+    assert validate_episode(a) == 5
+    bad = dict(a)
+    bad["prev_action"] = a["executed_action"].copy()
+    with pytest.raises(BCFormatError):
+        validate_episode(bad)
+    bad = dict(a)
+    bad["action"] = a["action"].copy()
+    bad["action"][0, 3] = 2   # attack head has 2 options
+    with pytest.raises(BCFormatError):
+        validate_episode(bad)
+
+
+def test_bc_sampler_loss_runs_and_is_deterministic() -> None:
+    import torch
+    from agent.official_config import OfficialModelConfig
+    from agent.official_model import build_official_policy
+    from official.bc_data import BCSampler
+    m = build_official_policy(OfficialModelConfig(), 0)
+    eps = [_episode(7), _episode(12)]
+    l1, _ = BCSampler(eps, 4, 3, seed=1, device="cpu").loss(m, 0.5)
+    l2, _ = BCSampler(eps, 4, 3, seed=1, device="cpu").loss(m, 0.5)
+    assert torch.isfinite(l1) and float(l1) == float(l2)
+
+
+# ------------------------------------------------------------------ trainer plumbing (no engine)
+class FakeOfficialEnv(gym.Env):
+    """Official-shaped observations, fixed episode length, truncation with a fresh obs."""
+
+    def __init__(self, length: int) -> None:
+        from official.env import action_space, observation_space
+        self.observation_space, self.action_space = observation_space(), action_space()
+        self.length, self.t = length, 0
+        self.rng = np.random.default_rng(0)
+
+    def _obs(self, pa: np.ndarray) -> dict:
+        o = {k: np.zeros(shape, np.dtype(dt)) for k, (shape, dt) in S.OBS_SHAPES.items()}
+        o["rays_dist"] = self.rng.random(64).astype(np.float32)
+        o["prev_action"] = pa.astype(np.int64)
+        return o
+
+    def reset(self, *, seed=None, options=None):
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
+        self.t = 0
+        return self._obs(np.zeros(6)), {"map": (options or {}).get("map")}
+
+    def step(self, a):
+        self.t += 1
+        tr = self.t >= self.length
+        info = {"final_obs_fresh": True, "level_exit": False, "dead": False, "timeout": tr, "engine_reward": 0.0}
+        if tr:
+            info["score"] = dict(exit=0.0, keys=0.0, doors=0.0, unlocked=0.0, cells=3.0, kills=0.0, damage=0.0,
+                                 dead=0.0, death_frac=0.0, health=100.0, time_frac=0.0)
+        return self._obs(np.asarray(a)), float(self.rng.random()), False, tr, info
+
+
+def _trainer(seed: int = 0, n: int = 2, length: int = 5):
+    from agent.official_config import OfficialModelConfig
+    from configs.train_config import PPOConfig
+    from official.trainer import OfficialRunConfig, OfficialTrainer
+    from train.vec_env import SyncVecEnv
+    venv = SyncVecEnv([lambda L=length: FakeOfficialEnv(L) for _ in range(n)])
+    cfg = OfficialModelConfig(ray_conv_channels=(8,), ray_dim=16, entity_token_dim=16, entity_mlp_hidden=16,
+                              vitals_hidden=8, vitals_dim=8, fusion_dim=32, core_hidden=32)
+    run = OfficialRunConfig(seed=seed, ppo=dataclasses.replace(PPOConfig(), rollout_len=8, num_minibatches=2, epochs=1),
+                            torch_threads=1)
+    return OfficialTrainer(venv, cfg, run)
+
+
+def test_trainer_rollout_shapes_resets_and_records() -> None:
+    tr = _trainer(length=5)
+    ro = tr.collect()
+    assert ro.actions.shape == (8, 2, 6) and ro.obs["ent_feat"].shape == (8, 2, 32, 5)
+    # episode_start is 1 at t=0 and right after each length-5 episode, 0 elsewhere
+    assert ro.episode_start[:, 0].tolist() == [1, 0, 0, 0, 0, 1, 0, 0]
+    assert bool(ro.truncated[4].all()) and float(ro.bootstrap_value[4].abs().sum()) > 0
+    assert len(tr.pending) == 2 and tr.pending[0]["score"]["cells"] == 3.0
+    stats = tr.update(ro)
+    assert np.isfinite(stats["pg_loss"]) and tr.update_idx == 1
+
+
+def test_trainer_deterministic() -> None:
+    a, b = _trainer(seed=3), _trainer(seed=3)
+    ra, rb = a.collect(), b.collect()
+    assert np.array_equal(ra.actions.numpy(), rb.actions.numpy())
+    assert np.allclose(ra.values.numpy(), rb.values.numpy())
+
+
+def test_hidden_state_reset_only_for_ended_envs() -> None:
+    import torch
+    tr = _trainer(n=2, length=5)
+    m = tr.model
+    obs = {k: torch.zeros((2,) + shape, dtype=torch.long if dt == "int64" else torch.float32)
+           for k, (shape, dt) in S.OBS_SHAPES.items()}
+    h = torch.randn(2, m.cfg.core_hidden)
+    _, h_a = m.step(obs, h, torch.tensor([1.0, 0.0]))
+    _, h_zero = m.step(obs, torch.zeros_like(h), torch.zeros(2))
+    _, h_keep = m.step(obs, h, torch.zeros(2))
+    assert torch.allclose(h_a[0], h_zero[0]) and torch.allclose(h_a[1], h_keep[1])
+
+
+# ------------------------------------------------------------------ entry point
+def test_run_doom_dispatch() -> None:
+    from train.run_doom import wants_official_env
+    assert wants_official_env(["--env", "official", "--maps", "generated"])
+    assert wants_official_env(["--env=official"])
+    assert not wants_official_env(["--maps", "generated"])
+
+
+def test_env_config_refuses_heldout_path() -> None:
+    from official.env import OfficialEnvConfig
+    with pytest.raises(ValueError):
+        OfficialEnvConfig(wad="heldout_maps/x.wad")
+    OfficialEnvConfig(wad="heldout_maps/x.wad", allow_heldout=True)
+
+
+# ------------------------------------------------------------------ engine (skips on low RAM)
+def _engine_ok() -> bool:
+    try:
+        import psutil
+        import doom_env  # noqa: F401
+    except ImportError:
+        return False
+    return psutil.virtual_memory().available > 1.0 * 2**30
+
+
+@pytest.mark.skipif(not _engine_ok(), reason="doom_env missing or < 1 GiB free RAM")
+def test_official_env_adapter_on_train_maps() -> None:
+    from maps.loader import training_bundle
+    from official.env import OfficialEnv, OfficialEnvConfig
+    path, lumps, _ = training_bundle("train-all-b3")
+    two = sorted(lumps)[:2]
+    env = OfficialEnv(OfficialEnvConfig(wad=path, lumps=tuple(two), default_lump=two[0], ticks_min=40,
+                                        ticks_max=40, shaping="official_score", seed=1))
+    try:
+        obs, info = env.reset(seed=1)
+        assert env.observation_space.contains(obs) and info["map"] == two[0] and info["episode_ticks"] == 40
+        done, n = False, 0
+        while not done:
+            obs, r, te, tr, info = env.step(np.array([1, 0, 0, 0, 0, 0]))
+            n += 1
+            done = te or tr
+        assert tr and info["final_obs_fresh"] and "score" in info and n == 10    # 40 tics / 4
+        assert np.array_equal(obs["prev_action"], np.array([1, 0, 0, 0, 0, 0]))
+        obs, info = env.reset(options={"map": two[1]})
+        assert info["map"] == two[1] and env.builds == 2
+        with pytest.raises(ValueError):
+            env.reset(options={"map": "NOTAMAP"})
+    finally:
+        env.close()
+
+
+def test_bc_dataset_roundtrip_and_bc_train(tmp_path) -> None:
+    import json as _json
+    from official.bc_data import BCFormatError, load_dataset
+    from official.bc_train import main as bc_main
+    from official.evaluate import load_policy
+    d = tmp_path / "ds"
+    d.mkdir()
+    (d / "meta.json").write_text(_json.dumps({"spec_version": S.SPEC_VERSION}))
+    rows = []
+    for i, mid in enumerate(["S0-train-100001", "S0-train-100002", "S0-train-100003"]):
+        np.savez_compressed(d / f"ep_{i:06d}.npz", **_episode(9 + i))
+        rows.append({"file": f"ep_{i:06d}.npz", "map_id": mid, "stage": "S0", "length": 9 + i, "success": False,
+                     "seed": i, "noise": 0.0})
+    (d / "index.jsonl").write_text("\n".join(_json.dumps(r) for r in rows) + "\n")
+    assert len(load_dataset(str(d))) == 3
+    out = tmp_path / "bc.pt"
+    assert bc_main(["--data", str(d), "--out", str(out), "--steps", "2", "--batch-seqs", "2", "--seq-len", "4",
+                    "--log-every", "1", "--torch-threads", "1"]) == 0
+    assert load_policy(str(out), "cpu") is not None
+    rows[0]["map_id"] = "S0-val-500001"     # a val map in training data is refused
+    (d / "index.jsonl").write_text("\n".join(_json.dumps(r) for r in rows) + "\n")
+    with pytest.raises(BCFormatError):
+        load_dataset(str(d))

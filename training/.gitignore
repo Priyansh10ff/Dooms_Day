@@ -1,0 +1,16 @@
+# Training outputs stay local (weights for evaluation live in submission/weights via LFS)
+/data/
+/runs/
+/reports/runs/**/checkpoint*.pt
+/reports/runs/**/checkpoints/
+/reports/runs/**/*.log
+/reports/runs/**/episodes.jsonl
+/reports/eval/**/*.mp4
+/reports/eval/**/*.gif
+/reports/eval/**/results.jsonl
+*.pt
+.pytest_cache/
+__pycache__/
+# Generated WADs are rebuilt byte-identically from their seeds (python -m maps.build_batch2 regen,
+# python -m maps.build_batch3 regen-check); bundles are packed from them.
+/heldout_maps/*.wad

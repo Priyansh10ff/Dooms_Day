@@ -1,0 +1,338 @@
+{
+ "attempt": 0,
+ "batch": 3,
+ "config_file": "maps/gen_config_b3.json",
+ "counts": {
+  "corridors": 11,
+  "doors": 3,
+  "linedefs": 122,
+  "locked_doors": 1,
+  "loops": 2,
+  "monsters": 0,
+  "pickups": 3,
+  "rooms": 10,
+  "sectors": 26,
+  "things": 5
+ },
+ "failed_attempts": [],
+ "generator": "doomsday-mapgen",
+ "generator_version": "0.1.1",
+ "graph": {
+  "corridors": [
+   {
+    "a": 0,
+    "b": 1,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 1,
+    "b": 2,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 2,
+    "b": 3,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 3,
+    "b": 4,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 4,
+    "b": 5,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 4,
+    "b": 6,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 5,
+    "b": 7,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 7,
+    "b": 8,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 8,
+    "b": 9,
+    "door": "red",
+    "loop": false
+   },
+   {
+    "a": 0,
+    "b": 3,
+    "door": null,
+    "loop": true
+   },
+   {
+    "a": 6,
+    "b": 7,
+    "door": null,
+    "loop": true
+   }
+  ],
+  "exit_kind": "pad",
+  "exit_room": 9,
+  "key_room": 6,
+  "lock": 8,
+  "lock_color": "red",
+  "lock_door_sector": 22,
+  "room_sector": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "rooms": [
+   {
+    "h": 16,
+    "w": 7,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "h": 8,
+    "w": 13,
+    "x": -3,
+    "y": 23
+   },
+   {
+    "h": 12,
+    "w": 6,
+    "x": 16,
+    "y": 19
+   },
+   {
+    "h": 14,
+    "w": 9,
+    "x": 13,
+    "y": 0
+   },
+   {
+    "h": 16,
+    "w": 13,
+    "x": 26,
+    "y": 1
+   },
+   {
+    "h": 13,
+    "w": 16,
+    "x": 45,
+    "y": 0
+   },
+   {
+    "h": 13,
+    "w": 11,
+    "x": 31,
+    "y": 20
+   },
+   {
+    "h": 6,
+    "w": 13,
+    "x": 48,
+    "y": 19
+   },
+   {
+    "h": 13,
+    "w": 15,
+    "x": 67,
+    "y": 19
+   },
+   {
+    "h": 14,
+    "w": 16,
+    "x": 83,
+    "y": 20
+   }
+  ],
+  "start_room": 0
+ },
+ "mods": [],
+ "params": {
+  "alt_theme_prob": 0.2,
+  "chain_bias": 0.5,
+  "corr_heights": [
+   72,
+   96,
+   128
+  ],
+  "corr_len": [
+   1,
+   8
+  ],
+  "corr_width": [
+   2,
+   3
+  ],
+  "door_prob": 0.5,
+  "exit_kinds": [
+   "pad",
+   "switch"
+  ],
+  "floor_steps": [
+   -24,
+   -16,
+   -8,
+   0,
+   0,
+   0,
+   8,
+   16,
+   24
+  ],
+  "key_colors": [
+   "blue",
+   "yellow",
+   "red"
+  ],
+  "keys": true,
+  "layout_tries": 600,
+  "light": [
+   112,
+   240
+  ],
+  "loop_prob": 0.6,
+  "max_attempts": 12,
+  "max_loops": 3,
+  "monster_weights": {
+   "demon": 0.15,
+   "imp": 0.3,
+   "shotgunguy": 0.25,
+   "zombieman": 0.3
+  },
+  "monsters": [
+   0,
+   0
+  ],
+  "pickup_weights": {
+   "clip": 0.2,
+   "greenarmor": 0.08,
+   "healthbonus": 0.05,
+   "medikit": 0.15,
+   "shells": 0.2,
+   "shotgun": 0.12,
+   "stimpack": 0.2
+  },
+  "pickups": [
+   0,
+   3
+  ],
+  "room_heights": [
+   96,
+   128,
+   160,
+   192,
+   256
+  ],
+  "room_size": [
+   6,
+   16
+  ],
+  "rooms": [
+   8,
+   14
+  ],
+  "skull_key_prob": 0.3,
+  "stage_name": "keycard+locked-door"
+ },
+ "seed": 170022,
+ "split": "train",
+ "stage": "S2",
+ "themes": [
+  "tech",
+  "brick",
+  "wood",
+  "cement",
+  "brown",
+  "rock"
+ ],
+ "things": [
+  {
+   "class": "DoomPlayer",
+   "role": "start",
+   "room": 0,
+   "type": 1,
+   "x": 176,
+   "y": 112
+  },
+  {
+   "class": "RedCard",
+   "role": "key",
+   "room": 6,
+   "type": 13,
+   "x": 1232,
+   "y": 720
+  },
+  {
+   "class": "GreenArmor",
+   "role": "pickup",
+   "room": 8,
+   "type": 2018,
+   "x": 2224,
+   "y": 752
+  },
+  {
+   "class": "Medikit",
+   "role": "pickup",
+   "room": 0,
+   "type": 2012,
+   "x": 112,
+   "y": 464
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 2,
+   "type": 2011,
+   "x": 560,
+   "y": 848
+  }
+ ],
+ "validation": {
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "locked_with_key_ceil": 112.0,
+   "locked_without_key": {
+    "ceil_after": 64.0,
+    "ceil_before": 64.0,
+    "message": "Red key needed for this door."
+   },
+   "objects": {
+    "DoomPlayer": 1,
+    "GreenArmor": 1,
+    "Medikit": 1,
+    "RedCard": 1,
+    "Stimpack": 1
+   },
+   "ok": true,
+   "problems": [],
+   "spawn": [
+    176.0,
+    112.0
+   ]
+  },
+  "static_problems": []
+ }
+}

@@ -1,0 +1,598 @@
+{
+ "attempt": 0,
+ "batch": 4,
+ "config_file": "maps/gen_config_b4.json",
+ "counts": {
+  "corridors": 9,
+  "decoys": 0,
+  "doors": 5,
+  "hazards": 1,
+  "linedefs": 131,
+  "locked_doors": 1,
+  "loops": 0,
+  "monsters": 9,
+  "pickups": 10,
+  "rooms": 10,
+  "sectors": 29,
+  "switch_doors": 3,
+  "things": 21,
+  "walk_doors": 1
+ },
+ "failed_attempts": [],
+ "features": {
+  "decoys": [],
+  "feature_version": "c2",
+  "hazards": [
+   {
+    "cells": [
+     40,
+     6,
+     2,
+     3
+    ],
+    "damage_pct": 5,
+    "flat": "SLIME01",
+    "rect": [
+     1280,
+     192,
+     1344,
+     288
+    ],
+    "room": 4,
+    "sector": 28,
+    "special": 7,
+    "where": "room"
+   }
+  ],
+  "switch_doors": [
+   {
+    "corridor": 1,
+    "door_center": [
+     464.0,
+     688.0
+    ],
+    "door_sector": 13,
+    "switch_center": [
+     0.0,
+     128.0
+    ],
+    "switch_line": [
+     0,
+     96,
+     0,
+     160
+    ],
+    "switch_room": 0,
+    "switch_side": "W",
+    "switch_texture": "SW1BRN1",
+    "tag": 2
+   },
+   {
+    "corridor": 2,
+    "door_center": [
+     496.0,
+     304.0
+    ],
+    "door_sector": 15,
+    "switch_center": [
+     0.0,
+     64.0
+    ],
+    "switch_line": [
+     0,
+     32,
+     0,
+     96
+    ],
+    "switch_room": 0,
+    "switch_side": "W",
+    "switch_texture": "SW1METAL",
+    "tag": 3
+   },
+   {
+    "corridor": 3,
+    "door_center": [
+     1072.0,
+     192.0
+    ],
+    "door_sector": 17,
+    "switch_center": [
+     64.0,
+     480.0
+    ],
+    "switch_line": [
+     32,
+     480,
+     96,
+     480
+    ],
+    "switch_room": 0,
+    "switch_side": "N",
+    "switch_texture": "SW1BRN1",
+    "tag": 4
+   }
+  ],
+  "walk_doors": [
+   {
+    "corridor": 0,
+    "door_center": [
+     336.0,
+     560.0
+    ],
+    "door_sector": 11,
+    "tag": 1,
+    "trigger_center": [
+     336.0,
+     480.0
+    ],
+    "trigger_line": [
+     288,
+     480,
+     384,
+     480
+    ],
+    "trigger_room": 0
+   }
+  ]
+ },
+ "generator": "doomsday-mapgen",
+ "generator_version": "0.1.1",
+ "graph": {
+  "corridors": [
+   {
+    "a": 0,
+    "b": 1,
+    "door": "normal",
+    "loop": false,
+    "opener": "walk",
+    "trigger_room": 0
+   },
+   {
+    "a": 1,
+    "b": 2,
+    "door": "normal",
+    "loop": false,
+    "opener": "switch",
+    "trigger_room": 0
+   },
+   {
+    "a": 0,
+    "b": 3,
+    "door": "normal",
+    "loop": false,
+    "opener": "switch",
+    "trigger_room": 0
+   },
+   {
+    "a": 3,
+    "b": 4,
+    "door": "normal",
+    "loop": false,
+    "opener": "switch",
+    "trigger_room": 0
+   },
+   {
+    "a": 1,
+    "b": 5,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 5,
+    "b": 6,
+    "door": "normal",
+    "loop": false
+   },
+   {
+    "a": 4,
+    "b": 7,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 7,
+    "b": 8,
+    "door": null,
+    "loop": false
+   },
+   {
+    "a": 8,
+    "b": 9,
+    "door": "yellow",
+    "loop": false
+   }
+  ],
+  "exit_kind": "pad",
+  "exit_room": 9,
+  "key_room": 2,
+  "lock": 8,
+  "lock_color": "yellow",
+  "lock_door_sector": 25,
+  "room_sector": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "rooms": [
+   {
+    "h": 15,
+    "w": 15,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "h": 11,
+    "w": 7,
+    "x": 7,
+    "y": 19
+   },
+   {
+    "h": 7,
+    "w": 8,
+    "x": 18,
+    "y": 18
+   },
+   {
+    "h": 13,
+    "w": 16,
+    "x": 16,
+    "y": 0
+   },
+   {
+    "h": 13,
+    "w": 10,
+    "x": 34,
+    "y": -1
+   },
+   {
+    "h": 12,
+    "w": 16,
+    "x": 5,
+    "y": 32
+   },
+   {
+    "h": 8,
+    "w": 8,
+    "x": -10,
+    "y": 38
+   },
+   {
+    "h": 11,
+    "w": 14,
+    "x": 50,
+    "y": 3
+   },
+   {
+    "h": 8,
+    "w": 6,
+    "x": 51,
+    "y": 22
+   },
+   {
+    "h": 6,
+    "w": 11,
+    "x": 37,
+    "y": 22
+   }
+  ],
+  "start_room": 0
+ },
+ "mods": [],
+ "params": {
+  "alt_theme_prob": 0.2,
+  "chain_bias": 0.5,
+  "corr_heights": [
+   72,
+   96,
+   128
+  ],
+  "corr_len": [
+   1,
+   8
+  ],
+  "corr_width": [
+   2,
+   3
+  ],
+  "door_prob": 0.5,
+  "exit_kinds": [
+   "pad",
+   "switch"
+  ],
+  "floor_steps": [
+   -24,
+   -16,
+   -8,
+   0,
+   0,
+   0,
+   8,
+   16,
+   24
+  ],
+  "hazards": {
+   "corridor_strips": [
+    0,
+    1
+   ],
+   "margin": 2,
+   "min_corridor_len": 3,
+   "min_total": 1,
+   "room_patches": [
+    0,
+    2
+   ],
+   "size": [
+    2,
+    4
+   ],
+   "specials": {
+    "5": 0.4,
+    "7": 0.6
+   }
+  },
+  "key_colors": [
+   "blue",
+   "yellow",
+   "red"
+  ],
+  "keys": true,
+  "layout_tries": 600,
+  "light": [
+   112,
+   240
+  ],
+  "loop_prob": 0.6,
+  "max_attempts": 12,
+  "max_loops": 3,
+  "min_remote_doors": 1,
+  "monster_weights": {
+   "demon": 0.15,
+   "imp": 0.3,
+   "shotgunguy": 0.25,
+   "zombieman": 0.3
+  },
+  "monsters": [
+   6,
+   14
+  ],
+  "pickup_weights": {
+   "clip": 0.2,
+   "greenarmor": 0.08,
+   "healthbonus": 0.05,
+   "medikit": 0.15,
+   "shells": 0.2,
+   "shotgun": 0.12,
+   "stimpack": 0.2
+  },
+  "pickups": [
+   6,
+   12
+  ],
+  "room_heights": [
+   96,
+   128,
+   160,
+   192,
+   256
+  ],
+  "room_size": [
+   6,
+   16
+  ],
+  "rooms": [
+   6,
+   12
+  ],
+  "route_check": {
+   "_note": "optimal no-run walk (8.33 u/tic) + 35 tics per door must fit 2100 tics = half the 4200 max cap and the whole 2100 min cap",
+   "max_hazard_cells": 2,
+   "max_tics": 2100
+  },
+  "skull_key_prob": 0.3,
+  "stage_name": "full",
+  "switch_door_prob": 0.35,
+  "walk_door_prob": 0.3
+ },
+ "route": {
+  "door_wait_tics": 35,
+  "doors_on_route": 7,
+  "hazard_cells_on_route": 0,
+  "reachable": true,
+  "route_tics_est": 793.2,
+  "route_units_est": 4566.3,
+  "walk_units_per_tic": 8.33
+ },
+ "seed": 197020,
+ "split": "train",
+ "stage": "S3",
+ "themes": [
+  "tech",
+  "brick",
+  "wood",
+  "cement",
+  "brown",
+  "rock"
+ ],
+ "things": [
+  {
+   "class": "DoomPlayer",
+   "role": "start",
+   "room": 0,
+   "type": 1,
+   "x": 240,
+   "y": 80
+  },
+  {
+   "class": "YellowSkull",
+   "role": "key",
+   "room": 2,
+   "type": 39,
+   "x": 784,
+   "y": 688
+  },
+  {
+   "class": "DoomImp",
+   "role": "monster",
+   "room": 5,
+   "type": 3001,
+   "x": 432,
+   "y": 1360
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 6,
+   "type": 3004,
+   "x": -208,
+   "y": 1296
+  },
+  {
+   "class": "DoomImp",
+   "role": "monster",
+   "room": 4,
+   "type": 3001,
+   "x": 1232,
+   "y": 336
+  },
+  {
+   "class": "ShotgunGuy",
+   "role": "monster",
+   "room": 4,
+   "type": 9,
+   "x": 1136,
+   "y": 16
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 8,
+   "type": 3004,
+   "x": 1776,
+   "y": 752
+  },
+  {
+   "class": "ShotgunGuy",
+   "role": "monster",
+   "room": 3,
+   "type": 9,
+   "x": 688,
+   "y": 144
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 3,
+   "type": 3004,
+   "x": 848,
+   "y": 80
+  },
+  {
+   "class": "Demon",
+   "role": "monster",
+   "room": 4,
+   "type": 3002,
+   "x": 1232,
+   "y": 16
+  },
+  {
+   "class": "Zombieman",
+   "role": "monster",
+   "room": 9,
+   "type": 3004,
+   "x": 1328,
+   "y": 784
+  },
+  {
+   "class": "Clip",
+   "role": "pickup",
+   "room": 5,
+   "type": 2007,
+   "x": 272,
+   "y": 1136
+  },
+  {
+   "class": "Shotgun",
+   "role": "pickup",
+   "room": 8,
+   "type": 2001,
+   "x": 1776,
+   "y": 816
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 0,
+   "type": 2011,
+   "x": 240,
+   "y": 144
+  },
+  {
+   "class": "Clip",
+   "role": "pickup",
+   "room": 6,
+   "type": 2007,
+   "x": -112,
+   "y": 1392
+  },
+  {
+   "class": "Shotgun",
+   "role": "pickup",
+   "room": 6,
+   "type": 2001,
+   "x": -272,
+   "y": 1264
+  },
+  {
+   "class": "HealthBonus",
+   "role": "pickup",
+   "room": 4,
+   "type": 2014,
+   "x": 1296,
+   "y": 16
+  },
+  {
+   "class": "HealthBonus",
+   "role": "pickup",
+   "room": 2,
+   "type": 2014,
+   "x": 720,
+   "y": 656
+  },
+  {
+   "class": "Shotgun",
+   "role": "pickup",
+   "room": 7,
+   "type": 2001,
+   "x": 1776,
+   "y": 272
+  },
+  {
+   "class": "Stimpack",
+   "role": "pickup",
+   "room": 7,
+   "type": 2011,
+   "x": 1968,
+   "y": 176
+  },
+  {
+   "class": "Medikit",
+   "role": "pickup",
+   "room": 4,
+   "type": 2012,
+   "x": 1264,
+   "y": 112
+  }
+ ],
+ "validation": {
+  "engine": null,
+  "static_problems": []
+ }
+}

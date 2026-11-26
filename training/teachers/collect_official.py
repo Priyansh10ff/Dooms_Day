@@ -1,0 +1,379 @@
+"""Teacher gate and dataset collection through the OFFICIAL doom_env (TRAINING ONLY).
+
+    python -m teachers.collect_official --teacher route|explore --stages S2 S3
+        [--maps-per-stage N] [--episodes-per-map E] [--episode-ticks 4200]
+        [--noise 0.1 --burst-max 3 --clean-every 2] [--workers 2] [--seed 0]
+        [--out DIR] [--no-save] [--keep-failures] [--batches 2 3]
+
+Maps: the generated TRAIN maps (maps/train/<id>.wad + .json, MAP01, train split only:
+the ids come from maps/splits.json through maps.loader.resolve, which refuses val and
+held-out maps). Each episode builds `doom_env.make_env(wad, "MAP01", episode_ticks=...)`
+(skill 3, frame skip 4, vanilla rules) and closes it after the episode.
+
+Noise: as teachers/collect.py (bursts of 1..B uniformly random EXECUTED actions with attack
+and next_weapon 0; the label stays the teacher's).
+
+Episode file `ep_<6 digits>.npz` (np.savez_compressed): the spec observation arrays of
+official/spec.py (`rays_dist`, `rays_type`, `ent_feat`, `ent_type`, `ent_mask`, `vitals`,
+`prev_action`; obs[t] is what label[t] was chosen from; prev_action = executed[t-1]),
+`action` int64 (T, 6) teacher label in spec heads, `executed_action` int64 (T, 6),
+`goal_mode` int64 (T,), `label_combat` bool (T,), `label_unstick` bool (T,),
+`reward` float32 (T,) the env's default reward, `done` bool (T,) true on the last step.
+`index.jsonl`: one row per saved episode; `summary.json`: per-stage results.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import multiprocessing as mp
+import os
+import queue
+import random
+import sys
+import time
+from dataclasses import asdict, dataclass
+
+import numpy as np
+import psutil
+
+from teachers.goal_modes import N_GOAL_MODES
+
+MAX_WORKERS = 4
+MIN_AVAILABLE_GIB = 2.5
+WAIT_MEMORY_S = 5.0
+MAX_WAIT_MEMORY_S = 600.0
+MAP_LUMP = "MAP01"
+OBS_KEYS = ("rays_dist", "rays_type", "ent_feat", "ent_type", "ent_mask", "vitals", "prev_action")
+
+
+@dataclass(frozen=True)
+class OffJob:
+    episode: int
+    map_id: str
+    stage: str
+    seed: int
+    noise: float
+
+
+@dataclass(frozen=True)
+class OffConfig:
+    teacher: str
+    stages: tuple[str, ...]
+    maps_per_stage: int = 0            # 0 = every train map of the stage
+    episodes_per_map: int = 1
+    episode_ticks: int = 4200
+    noise: float = 0.0
+    burst_max: int = 3
+    clean_every: int = 0
+    workers: int = 1
+    seed: int = 0
+    out: str | None = None
+    save: bool = True
+    keep_failures: bool = False
+    batches: tuple[int, ...] = ()      # restrict to these generator batches (() = all)
+    map_ids: tuple[str, ...] = ()
+
+
+def train_maps(stages: tuple[str, ...], batches: tuple[int, ...] = ()) -> list[tuple[str, str]]:
+    """(map id, stage) of the train split, sorted."""
+    out = []
+    for _, e in _splits().entries("train"):
+        mid = e["id"]
+        st = mid.split("-")[0]
+        if st not in stages:
+            continue
+        if batches:
+            rec = _record(mid)
+            if rec.get("batch") not in batches:
+                continue
+        out.append((mid, st))
+    return sorted(out)
+
+
+_SPLITS = None
+_WADS: dict[str, str] = {}
+
+
+def _splits():
+    global _SPLITS
+    if _SPLITS is None:
+        from maps.loader import load_splits
+        _SPLITS = load_splits()
+    return _SPLITS
+
+
+def train_wad(map_id: str) -> str:
+    """Absolute WAD path through maps.loader.resolve (train mode: refuses val / held-out)."""
+    if map_id not in _WADS:
+        from maps.loader import resolve
+        _WADS[map_id] = resolve(map_id, "train", _splits())
+    return _WADS[map_id]
+
+
+def _record(map_id: str) -> dict:
+    with open(os.path.splitext(train_wad(map_id))[0] + ".json", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def make_jobs(cfg: OffConfig) -> list[OffJob]:
+    maps = [m for m in train_maps(cfg.stages, cfg.batches) if not cfg.map_ids or m[0] in cfg.map_ids]
+    if cfg.maps_per_stage:
+        rng = random.Random(cfg.seed)
+        sel = []
+        for st in cfg.stages:
+            ms = [m for m in maps if m[1] == st]
+            rng.shuffle(ms)
+            sel += sorted(ms[:cfg.maps_per_stage])
+        maps = sel
+    jobs, n = [], 0
+    for e in range(cfg.episodes_per_map):
+        for mid, st in maps:
+            clean = cfg.clean_every > 0 and e % cfg.clean_every == 0
+            jobs.append(OffJob(n, mid, st, cfg.seed * 1_000_003 + n, 0.0 if clean else cfg.noise))
+            n += 1
+    return jobs
+
+
+def run_episode(job: OffJob, cfg: OffConfig, static_cache: dict) -> tuple[dict, dict]:
+    from doom_env import make_env
+    from official import spec
+    from teachers.official_drive import OfficialExploreTeacher, OfficialRouteTeacher, teacher_info
+    wad = train_wad(job.map_id)
+    if job.map_id not in static_cache:
+        static_cache.clear()
+        if cfg.teacher == "explore":
+            from teachers.explore import load_explore_map
+            static_cache[job.map_id] = load_explore_map(wad, MAP_LUMP, map_id=job.map_id)
+        else:
+            from teachers.navigator import load_route
+            static_cache[job.map_id] = load_route(wad, map_name=MAP_LUMP, map_id=job.map_id)
+    static = static_cache[job.map_id]
+    ctrl = (OfficialExploreTeacher(seed=job.seed) if cfg.teacher == "explore"
+            else OfficialRouteTeacher(seed=job.seed))
+    rng = np.random.default_rng(job.seed)
+    env = make_env(wad, MAP_LUMP, episode_ticks=cfg.episode_ticks, render_buffers=False)
+    try:
+        obs, info = env.reset(seed=job.seed % (2 ** 31))
+        ctrl.reset(static)
+        bufs = {k: [] for k in OBS_KEYS}
+        labels, executed, modes, combat, unstick, rewards = [], [], [], [], [], []
+        prev = np.zeros(spec.N_HEADS, np.int64)
+        burst = noisy = 0
+        term = trunc = False
+        tinfo = teacher_info(env, obs)
+        seen_mon: set[int] = set()
+        while True:
+            lab = ctrl.act(obs, tinfo)
+            if burst == 0 and job.noise > 0 and rng.random() < job.noise:
+                burst = int(rng.integers(1, cfg.burst_max + 1))
+            if burst > 0:
+                ex = np.array([rng.integers(n) for n in spec.HEAD_SIZES], np.int64)
+                ex[3] = 0
+                ex[5] = 0
+                burst -= 1
+                noisy += 1
+            else:
+                ex = lab.copy()
+            arr = spec.obs_from_official(obs, prev)
+            for k in OBS_KEYS:
+                bufs[k].append(arr[k])
+            labels.append(lab)
+            executed.append(ex)
+            modes.append(int(ctrl.goal_mode))
+            combat.append(ctrl.label_source == "combat")
+            unstick.append(ctrl.label_source == "unstick")
+            seen_mon.update(m.id for m in tinfo["monsters"])
+            obs, r, term, trunc, info = env.step(spec.heads_to_buttons(ex))
+            rewards.append(float(r))
+            ctrl.observe_executed(ex)
+            prev = ex
+            if term or trunc:
+                break
+            tinfo = teacher_info(env, obs)
+        ps = env.privileged_state()
+    finally:
+        env.close()
+    T = len(labels)
+    arrays = {k: np.stack(v).astype(spec.OBS_SHAPES[k][1], copy=False) for k, v in bufs.items()}
+    arrays["action"] = np.stack(labels).astype(np.int64)
+    arrays["executed_action"] = np.stack(executed).astype(np.int64)
+    arrays["goal_mode"] = np.asarray(modes, np.int64)
+    arrays["label_combat"] = np.asarray(combat, bool)
+    arrays["label_unstick"] = np.asarray(unstick, bool)
+    arrays["reward"] = np.asarray(rewards, np.float32)
+    done = np.zeros(T, bool)
+    done[-1] = True
+    arrays["done"] = done
+    lab = arrays["action"]
+    summ = {"episode": job.episode, "map_id": job.map_id, "stage": job.stage, "seed": job.seed,
+            "noise": job.noise, "teacher": cfg.teacher, "length": T, "tic": int(ps["tic"]),
+            "success": bool(ps["exit_reached"]), "dead": bool(ps["dead"]),
+            "timeout": bool(ps["timeout"]) and not ps["exit_reached"], "noisy_decisions": noisy,
+            "kills": int(ps["kills"]), "damage_taken": float(ps["damage_taken"]),
+            "health": float(ps["health"]), "monsters_seen": len(seen_mon),
+            "keys": int(np.sum(ps["keys"])),
+            "use_labels": int(lab[:, 4].sum()), "attack_labels": int(lab[:, 3].sum()),
+            "weapon_labels": int(lab[:, 5].sum()), "combat_decisions": int(sum(combat)),
+            "unstick_labels": int(sum(unstick)), "anchor_reached": int(ctrl.k),
+            "anchors": len(ctrl.route.anchors),
+            "anchor_kind": ctrl.route.anchors[min(ctrl.k, len(ctrl.route.anchors) - 1)].kind,
+            "final_pos": [round(float(ps["x"])), round(float(ps["y"]))],
+            "goal_mode_counts": [int(v) for v in np.bincount(arrays["goal_mode"], minlength=N_GOAL_MODES)]}
+    if not summ["success"]:
+        summ["events"] = ctrl.events[-25:]
+    return arrays, summ
+
+
+def _wait_memory(stop, wid: int) -> bool:
+    """Block until MIN_AVAILABLE_GIB is free (printing why); False after MAX_WAIT_MEMORY_S."""
+    t0 = time.time()
+    while (avail := psutil.virtual_memory().available) < MIN_AVAILABLE_GIB * 2 ** 30:
+        if stop.is_set() or time.time() - t0 > MAX_WAIT_MEMORY_S:
+            print(f"[collect_official] worker {wid}: gave up waiting for memory "
+                  f"({avail / 2**30:.2f} GiB < {MIN_AVAILABLE_GIB})", flush=True)
+            return False
+        print(f"[collect_official] worker {wid}: waiting for memory {avail / 2**30:.2f} GiB "
+              f"< {MIN_AVAILABLE_GIB}", flush=True)
+        time.sleep(WAIT_MEMORY_S)
+    return True
+
+
+def _worker(wid: int, jobs, cfg: OffConfig, results, stop) -> None:
+    try:
+        from train.process_control import lower_tree_priority, set_below_normal
+        set_below_normal()
+    except Exception:
+        lower_tree_priority = None
+    cache: dict = {}
+    try:
+        while not stop.is_set():
+            try:
+                job = jobs.get(timeout=2.0)
+            except queue.Empty:
+                break
+            if not _wait_memory(stop, wid):
+                break
+            try:
+                arrays, summ = run_episode(job, cfg, cache)
+            except Exception as e:  # one bad map must not end the run
+                results.put(("error", wid, f"{job.map_id}: {type(e).__name__}: {e}"))
+                continue
+            summ["saved"] = False
+            if cfg.save and (summ["success"] or cfg.keep_failures):
+                fname = f"ep_{job.episode:06d}.npz"
+                np.savez_compressed(os.path.join(cfg.out, fname), **arrays)
+                summ["file"], summ["saved"] = fname, True
+            results.put(("episode", wid, summ))
+    finally:
+        results.put(("done", wid, None))
+
+
+def stats(eps: list[dict], caps=(2100, 3150, 4200)) -> dict:
+    out = {}
+    for st in sorted({e["stage"] for e in eps}):
+        sel = [e for e in eps if e["stage"] == st]
+        n = len(sel)
+        ok = [e for e in sel if e["success"]]
+        out[st] = {"episodes": n, "exit": len(ok), "exit_rate": round(len(ok) / n, 3),
+                   "deaths": sum(e["dead"] for e in sel), "timeouts": sum(e["timeout"] for e in sel),
+                   "exit_within_cap": {str(c): sum(e["tic"] <= c for e in ok) for c in caps},
+                   "mean_tic_exit": round(float(np.mean([e["tic"] for e in ok])), 0) if ok else None,
+                   "kills": sum(e["kills"] for e in sel), "decisions": sum(e["length"] for e in sel),
+                   "saved": sum(e.get("saved", False) for e in sel),
+                   "decisions_saved": sum(e["length"] for e in sel if e.get("saved"))}
+    return out
+
+
+def collect(cfg: OffConfig) -> dict:
+    if not 1 <= cfg.workers <= MAX_WORKERS:
+        raise ValueError(f"--workers must be 1..{MAX_WORKERS}")
+    if cfg.out:
+        os.makedirs(cfg.out, exist_ok=True)
+    jobs = make_jobs(cfg)
+    ctx = mp.get_context("spawn")
+    jq, results, stop = ctx.Queue(), ctx.Queue(), ctx.Event()
+    for j in jobs:
+        jq.put(j)
+    jq.cancel_join_thread()
+    nw = min(cfg.workers, len(jobs))
+    procs = [ctx.Process(target=_worker, args=(w, jq, cfg, results, stop), daemon=True) for w in range(nw)]
+    t0 = time.time()
+    for p in procs:
+        p.start()
+    eps, errors, alive, last = [], [], set(range(nw)), 0.0
+    partial = open(os.path.join(cfg.out, "episodes.partial.jsonl"), "a", encoding="utf-8") if cfg.out else None
+    while alive:
+        try:
+            kind, wid, payload = results.get(timeout=5.0)
+        except queue.Empty:
+            continue
+        if kind == "episode":
+            eps.append(payload)
+            if partial:
+                partial.write(json.dumps(payload) + "\n")
+                partial.flush()
+        elif kind == "error":
+            errors.append(payload)
+            print(f"[collect_official] error {payload}", flush=True)
+        elif kind == "done":
+            alive.discard(wid)
+        if time.time() - last > 30 and eps:
+            last = time.time()
+            print(f"[collect_official] {len(eps)}/{len(jobs)} eps, exit {sum(e['success'] for e in eps)}, "
+                  f"{time.time() - t0:.0f}s, avail {psutil.virtual_memory().available / 2**30:.1f} GiB",
+                  flush=True)
+    if partial:
+        partial.close()
+    for p in procs:
+        p.join(timeout=30)
+    eps.sort(key=lambda e: e["episode"])
+    if cfg.out and cfg.save:
+        with open(os.path.join(cfg.out, "index.jsonl"), "w", encoding="utf-8") as f:
+            for e in eps:
+                if e.get("saved"):
+                    f.write(json.dumps({k: e[k] for k in ("file", "map_id", "stage", "length", "tic",
+                                                          "success", "seed", "noise", "teacher")}) + "\n")
+    summary = {"config": asdict(cfg), "jobs": len(jobs), "episodes": len(eps),
+               "wall_s": round(time.time() - t0, 1), "errors": errors, "by_stage": stats(eps),
+               "by_stage_clean": stats([e for e in eps if e["noise"] == 0]),
+               "failures": [{k: e.get(k) for k in ("map_id", "stage", "tic", "dead", "timeout",
+                                                    "anchor_reached", "anchors", "anchor_kind",
+                                                    "final_pos", "events")}
+                            for e in eps if not e["success"]]}
+    if cfg.out:
+        with open(os.path.join(cfg.out, "summary.json"), "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=1)
+    return summary
+
+
+def parse_args(argv=None) -> OffConfig:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--teacher", choices=("route", "explore"), required=True)
+    ap.add_argument("--stages", nargs="+", required=True)
+    ap.add_argument("--maps-per-stage", type=int, default=0)
+    ap.add_argument("--episodes-per-map", type=int, default=1)
+    ap.add_argument("--episode-ticks", type=int, default=4200)
+    ap.add_argument("--noise", type=float, default=0.0)
+    ap.add_argument("--burst-max", type=int, default=3)
+    ap.add_argument("--clean-every", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--no-save", action="store_true")
+    ap.add_argument("--keep-failures", action="store_true")
+    ap.add_argument("--batches", nargs="*", type=int, default=[])
+    ap.add_argument("--map-ids", nargs="*", default=[])
+    a = ap.parse_args(argv)
+    return OffConfig(a.teacher, tuple(a.stages), a.maps_per_stage, a.episodes_per_map, a.episode_ticks,
+                     a.noise, a.burst_max, a.clean_every, a.workers, a.seed, a.out, not a.no_save,
+                     a.keep_failures, tuple(a.batches), tuple(a.map_ids))
+
+
+def main(argv=None) -> int:
+    s = collect(parse_args(argv))
+    print(json.dumps({k: s[k] for k in ("episodes", "wall_s", "by_stage", "errors")}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
