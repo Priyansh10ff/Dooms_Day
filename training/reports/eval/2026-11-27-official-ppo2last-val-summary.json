@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "D:\\Dooms_Day\\training\\runs\\official\\ppo2_screen\\checkpoint_u000724.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.4166666666666667,
+ "mean_yardstick": 91.9825,
+ "deaths": 0,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-27-official-ppo2last-val",
+ "mean_keys": 0.31666666666666665,
+ "mean_doors": 1.3833333333333333,
+ "mean_unlocked": 0.3,
+ "mean_cells": 25.633333333333333,
+ "mean_kills": 0.5833333333333334
+}

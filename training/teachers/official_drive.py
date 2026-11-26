@@ -179,8 +179,14 @@ class _OfficialMixin:
                 or self.weapon_tries >= WEAPON_MAX_TRIES:
             return 0
         self.weapon_last = self.n_dec
-        self.weapon_tries += 1
+        if not self._weapon_tries_on_exec():
+            self.weapon_tries += 1
         return 1
+
+    def _weapon_tries_on_exec(self) -> bool:
+        """DAgger (cfg.student_driven): count next-weapon tries on EXECUTED presses, so labels
+        the student ignores do not use up WEAPON_MAX_TRIES. Teacher-driven: count labels."""
+        return bool(getattr(getattr(self, "cfg", None), "student_driven", False))
 
     def off_act(self, obs: dict, info: dict, base_act) -> np.ndarray:
         """One spec-head label (6,) int64 from the official observation."""
@@ -197,6 +203,8 @@ class _OfficialMixin:
         ex = np.asarray(executed, np.int64).reshape(spec.N_HEADS)
         self.prev_exec = ex.copy()
         self.turn_model.update(int(ex[2]))
+        if ex[5] and self._weapon_tries_on_exec():
+            self.weapon_tries += 1
 
 
 class OfficialRouteTeacher(_OfficialMixin, TeacherController):

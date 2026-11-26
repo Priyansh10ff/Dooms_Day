@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "runs/official/ppo2_avg_late.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.38333333333333336,
+ "mean_yardstick": 86.36,
+ "deaths": 0,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 1,
+ "lines": "reports/eval/2026-11-27-official-ppo2avg-val-s1",
+ "mean_keys": 0.31666666666666665,
+ "mean_doors": 1.3666666666666667,
+ "mean_unlocked": 0.3,
+ "mean_cells": 24.366666666666667,
+ "mean_kills": 0.5166666666666667
+}

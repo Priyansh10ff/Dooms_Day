@@ -134,3 +134,50 @@ all 274 of them are clean (episode 0 is the clean slot).
 Switch-exit decisions in off_v2_route: S0 10,062, S1 15,388, S2 62,140, S3 81,516. 0 errors in all three runs; every set
 checked: index rows = npz files, 5 sampled episodes pass `validate_episode`, screens non-zero. Logs: `data/teacher/logs_v2/`
 (`route_b4.log` is a deliberately blocked duplicate; the real b4 log is `route_b4_run.log`).
+
+## DAgger round 1 for the camera student (2026-11-27 00:20-, `--student` mode)
+Collector change (`teachers/collect_official.py`; default teacher-driven path untouched, new code runs only with
+`--student`): `--student CKPT --beta B (0.0) --stall-tics 600 --max-seconds S --max-gib G`.
+- The student (`official.evaluate.load_policy`, CPU, 1 torch thread, fresh hidden state + start flag per episode,
+  `FactorizedCategorical(...).sample(gen)` with `gen` seeded from the job seed) acts every decision on
+  `spec.obs_from_official(obs, executed[t-1])`. Decode check: replaying `bc2_screen.pt` on S0-val-500001 with the
+  evaluator's engine seed gives 414 steps + exit, identical to `reports/eval/2026-11-26-official-bc2-val` episode 0.
+- The route teacher runs with `ControllerConfig.student_driven=True` (an override is not a noise burst; unstick only when
+  its own label pushes forward into a blockage; freer-side strafe) and labels every state from the privileged pose; its
+  anchors are distance fields over the whole grid and `_recover` re-targets when off-field. `official_drive.py`: in
+  student-driven mode next-weapon tries are counted on EXECUTED presses (otherwise 8 ignored labels silence the weapon label).
+- Saved per episode (all episodes, failures too): every `spec.OBS_SHAPES` key incl. screen, `action` = teacher label,
+  `executed_action` = what ran, `teacher_executed` (beta draw), `goal_mode`, `label_combat`, `label_unstick`, `reward`, `done`.
+  Episode cap 4200 tics; early stop after 600 tics without route progress (new best cost-to-go on the current anchor's
+  field, a later anchor, a key or a kill), recorded as `stalled`. meta.json: `dagger: true`, `student`, `student_sha256`,
+  `beta`, `stall_tics`. Jobs are interleaved across stages (proportional), episode-major, so a time/size stop keeps every
+  stage represented.
+- Smoke (1 engine, 3 maps): all 3 stalled at 300-430 decisions; label/executed agreement (all heads) 0.25-0.45; label
+  head shares sane (move fwd ~0.3, turn balanced, USE 0.3-1.2%, attack 13% on S3); goal modes S3 get_key / go_locked_door /
+  go_exit / fight / open_door. Without the stall stop, 1/6 S1-S2 train maps exited within 4200 tics (val reference:
+  bc2_screen S1 7/15, S2 2/15, S3 2/15).
+- Tests: `tests/test_collect_official_dagger.py` (engine-free, tiny OfficialPolicy).
+
+### Results: `data/teacher/off_v2_dagger1` (seed 21, 4 engines, 00:34-01:07, 2,027 s, 0 errors)
+S1 120 / S2 150 / S3 200 train maps of batches 1-4 (`--stage-maps`, seed-21 selection), 2 episodes each, beta 0,
+all 940 episodes saved (index rows = npz files = 940), 656 MB, 294,519 decisions.
+
+| Stage | Episodes | Student exit | Deaths | Stalled | Mean length (decisions) | Decisions saved | Size | Label = executed (all heads) |
+|---|---|---|---|---|---|---|---|---|
+| S1 | 240 | 66 (27.5%) | 0 | 174 | 240 | 57,659 | 135 MB | 0.33 |
+| S2 | 300 | 39 (13.0%) | 0 | 261 | 289 | 86,734 | 190 MB | 0.35 |
+| S3 | 400 | 22 (5.5%) | 46 | 329 | 375 | 150,126 | 327 MB | 0.39 |
+
+Label sanity: move none/fwd/back 0.59-0.70 / 0.22-0.30 / 0.04-0.14, turn none/L/R ~0.25/0.37/0.37, USE ~1.3%,
+attack 13.7% on S3 (0 elsewhere), unstick < 0.1%. Goal-mode share S1: go_exit 0.76 / open_door 0.24; S2: get_key 0.34,
+go_locked_door 0.24, go_exit 0.11, open_door 0.31; S3 adds fight 0.17. 6 sampled episodes pass `validate_episode`,
+screens non-zero. 92 episodes (10%, all stages) stall at exactly 151 decisions with anchor 0: the student pushes
+forward into a wall near the start (min ray ~16 units) while the teacher labels "no move, turn toward the route"
+for every step, i.e. the corrective label DAgger is for; beta stayed 0 (stall stop caps them at 600 tics).
+Caveat: 80% of episodes end by the stall stop, so late-episode states (after the student loses ~600 tics) are absent.
+
+### Extra pass: `data/teacher/off_v2_dagger1b` (seed 22 = a different 120/150/200 map selection, 1 episode each, 01:08-01:24, 990 s, 0 errors)
+470 episodes saved, 334 MB, 149,163 decisions. S1 29/120 exit (24.2%), mean 258, 30,985 decisions, 74 MB;
+S2 12/150 (8.0%), mean 285, 42,784, 94 MB; S3 15/200 (7.5%), 17 deaths, mean 377, 75,394, 163 MB. Same format and meta.
+Both DAgger sets together: 1,410 episodes, 443,682 decisions, 990 MB. Load both dirs with
+`official.bc_data.load_datasets([...off_v2_dagger1, ...off_v2_dagger1b])` (mix with the teacher-driven off_v2 sets).
