@@ -244,12 +244,14 @@ python validate.py --docker      # the same checks inside the official image (re
 
 On a Windows console, set `PYTHONIOENCODING=utf-8` first, or `validate.py` crashes while printing its
 check marks (`training/reports/2026-11-26-official-model-submission.md`). `--docker` uses the
-official image when its tag is announced, or a local `devforge-doom` image built from the template's
-Dockerfile (`docker build -t devforge-doom .`).
+official image when its tag is announced, or a local `devforge-doom` image built from the organizers'
+template repository. This repository does not include a Dockerfile: the organizers ask teams not to
+submit one.
 
 Recorded validator runs: `validate.py` (local, Windows, CPU) passed with random-init weights
-(`training/reports/2026-11-26-official-model-submission.md`). It has **not yet been recorded for the
-submitted `bc1` weights**, and `validate.py --docker` has not been run.
+(`training/reports/2026-11-26-official-model-submission.md`) and with the submitted `bc1` weights
+(`training/reports/2026-11-26-validate-bc1.md`: exit reached on two_rooms, p50 2.4 ms per step).
+`validate.py --docker` has not been run yet.
 
 Using the official environment directly:
 
