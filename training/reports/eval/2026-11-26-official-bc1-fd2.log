@@ -1,0 +1,11 @@
+freedoom2-MAP01        exit 0/2 keys 0.00 doors 2.00 cells 41.0 kills 7.00 deaths 0 score 70.3 act 2.48 ms
+freedoom2-MAP02        exit 0/2 keys 0.00 doors 0.50 cells 16.0 kills 6.00 deaths 1 score 24.1 act 1.98 ms
+freedoom2-MAP03        exit 0/2 keys 0.00 doors 1.00 cells 29.5 kills 13.50 deaths 1 score 59.4 act 1.80 ms
+freedoom2-MAP04        exit 0/2 keys 0.00 doors 0.00 cells 5.5 kills 0.50 deaths 2 score -27.1 act 1.73 ms
+freedoom2-MAP05        exit 0/2 keys 0.00 doors 1.00 cells 18.0 kills 3.00 deaths 0 score 31.8 act 1.66 ms
+freedoom2-MAP06        exit 0/2 keys 0.00 doors 1.00 cells 10.0 kills 3.00 deaths 0 score 23.8 act 1.59 ms
+freedoom2-MAP07        exit 0/2 keys 0.00 doors 2.50 cells 25.0 kills 7.50 deaths 1 score 47.8 act 1.54 ms
+freedoom2-MAP08        exit 0/2 keys 0.00 doors 0.00 cells 6.0 kills 0.50 deaths 0 score 7.5 act 1.49 ms
+freedoom2-MAP09        exit 0/2 keys 0.00 doors 2.00 cells 6.5 kills 1.00 deaths 1 score 3.4 act 1.52 ms
+freedoom2-MAP10        exit 0/2 keys 0.00 doors 0.00 cells 7.0 kills 1.00 deaths 2 score -21.8 act 1.49 ms
+summary: {"split": "freedoom2", "policy": "runs/official/bc1.pt", "episodes": 20, "maps": 10, "exit_rate": 0.0, "mean_yardstick": 21.91047619047619, "deaths": 8, "episode_ticks": 4200, "greedy": false, "seed": 0, "lines": "reports/eval/2026-11-26-official-bc1-fd2", "mean_keys": 0.0, "mean_doors": 1.0, "mean_unlocked": 0.0, "mean_cells": 16.45, "mean_kills": 4.3}
