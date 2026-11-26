@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "runs/official/bc3_dagger.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.2,
+ "mean_yardstick": 64.4575,
+ "deaths": 0,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 1,
+ "lines": "reports/eval/2026-11-27-official-bc3-val-s1",
+ "mean_keys": 0.43333333333333335,
+ "mean_doors": 1.5166666666666666,
+ "mean_unlocked": 0.3333333333333333,
+ "mean_cells": 21.583333333333332,
+ "mean_kills": 0.5333333333333333
+}

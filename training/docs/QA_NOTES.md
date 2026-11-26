@@ -1,166 +1,141 @@
 # Q&A notes for the live technical review
 
-Short, honest answers to questions we expect from the judges. Every number cites its file. Anything
-not measured says so. State as of 2026-11-26, evening. The submitted weights are the imitation model
-`bc1`. PPO is still running and has no evaluated result.
+Short, honest answers to questions we expect from the judges. Every number cites its file. Anything not
+measured says so. Final state, 2026-11-27. The submitted weights are the camera imitation model
+`bc2_screen` (`submission/weights/config.json`), sampled actions. Eval files are under
+`training/reports/eval/`.
 
 ---
 
-### Why rays and entities, not pixels?
+### What does the agent see?
 
-- The organizers recommend spatial telemetry. A pixel encoder spends most of its training learning
-  edges, and our budget was one laptop.
-- The official `rays` already give 360° distance plus a hit type (wall, door, locked door, enemy, item).
-  `visible_entities` gives typed objects with angle and relative velocity. That is most of what a
-  pixel encoder would have to learn.
-- They are cheap. Full `act()` p50 is 1.53 ms on one thread
-  (`training/reports/2026-11-26-official-model-submission.md`), against a 40 ms budget.
-- **Cost of this choice:** a damaging floor shows up only as health dropping, because rays ignore floor
-  type. Anything the rays and entity list do not encode is invisible to us. We did not measure a
-  pixel or depth variant.
+- The official `rays` (64 over 360°, distance plus hit type), `visible_entities` (32 typed slots with angle
+  and relative velocity), `vitals`, its own previous action, and the official `rgb` averaged to 3x30x40
+  (`training/official/spec.py`, `SPEC_VERSION official-2`). `depth` is not used.
+- Everything is ego-centric. No coordinates, map names or ids enter the model.
+
+### Why add a camera, and why so small?
+
+- Exit switches read as plain walls in the official rays (`spec.py` docstring), so a rays-only agent cannot
+  tell a switch from a wall. The screen is the only input that shows the switch texture.
+- On the 12 switch-exit val maps (36 episodes per seed), `bc2_screen` exits 11 and 13
+  (`training/reports/2026-11-27-night-log.md`); the rays-only `bc1` exits 4 and 3 (counted from
+  `2026-11-26-official-bc1-val.log` and `-bc1-seed1-val.log` with `exit_kind` from `training/maps/splits.json`).
+- **This is not a clean ablation.** `bc2` started from `bc1` and was trained 6,000 more steps on a new
+  dataset with many switch-exit episodes (`training/runs/official/bc2_screen.log`).
+- 30x40 keeps the encoder cheap: per-map mean `act()` on val is 1.95-2.59 ms
+  (`2026-11-26-official-bc2-val.log`), against 40 ms. A larger image was not tried.
+- Cost: a damaging floor still shows up mostly as health dropping; rays ignore floor type.
 
 ### Why a circular convolution over the rays?
 
-The 64 rays cover 360°, so ray 63 sits next to ray 0. Circular padding removes the seam behind the
-player. After the convolutions the output is flattened, not pooled, so the network still knows which
-direction is ahead. We did not run an ablation against plain padding.
+Ray 63 sits next to ray 0. Circular padding removes the seam behind the player. The output is flattened, not
+pooled, so "ahead" stays distinct from "behind". No ablation against plain padding was run.
 
 ### How do you handle a variable number of enemies?
 
-Each of the 32 entity slots becomes a token: a type embedding plus 5 features. Masked self-attention
-runs over the real slots, a learned "empty" token handles zero entities, and learned-query pooling
-gives a fixed 64-d vector. The result does not depend on slot order, and it works for any count from
-0 to 32.
+Each of the 32 entity slots becomes a token (type embedding plus 5 features). Masked self-attention runs
+over the real slots, a learned "empty" token covers zero entities, and learned-query pooling gives a fixed
+64-d vector. It does not depend on slot order and works for 0 to 32 entities.
 
 ### How does memory work, and what are its limits?
 
-- Memory is a 256-unit GRU state, reset before every map. The update gate starts with retention time
-  constants from 2 to 256 steps.
-- A sub-goal head (7 modes) is trained to predict the teacher's current sub-goal from the GRU state.
-  The intent is that the state then carries progress such as "locked door seen". Neither this effect
-  nor the effect of the retention bias was measured. The head is a training target only; actions never
-  read it.
-- **Limits:**
-  - There is no explicit map. A ray-built occupancy map was a stretch goal and was not built.
-  - On a toy task in our earlier environment, the GRU recalled a cue across 20 steps but failed at 60
-    (`training/docs/decisions/0009-toy-results-memory-plan-and-first-doom-run.md`).
-  - Episodes here run 525-1,050 decisions, and how long the model remembers on DOOM maps is not
-    measured. Long backtracking ("saw a locked door far back") is the case we expect to fail.
+- A 256-unit GRU, reset before every map, with an update-gate retention bias (time constants 2-256 steps).
+- A 7-mode sub-goal head is trained to predict the teacher's sub-goal from the GRU state. Neither its
+  effect nor the bias's effect was measured.
+- **Limits:** no explicit map; a GRU on a toy task recalled a cue across 20 steps but not 60
+  (`training/docs/decisions/0009-toy-results-memory-plan-and-first-doom-run.md`); memory length on DOOM maps
+  is not measured. Long backtracking is the case we expect to fail.
 
 ### Is the sub-goal head hierarchical control?
 
-No. It is an auxiliary prediction. All six action heads read the GRU state directly, and nothing
-gates or switches on the sub-goal output.
+No. It is an auxiliary prediction. The six action heads read the GRU state directly; nothing reads the
+sub-goal output.
 
 ### How are the scripted teachers kept out of inference?
 
-- The teachers (`training/teachers/`) use pathfinding, privileged pose and sector heights. They exist
-  only to label training data.
-- `submission/` is self-contained. It imports only the standard library, `numpy`, `torch` and its own
-  `ddagent` package. `training/tests/test_official_model.py::test_submission_imports_nothing_from_training`
-  checks this.
-- `training/tests/test_teachers_isolation.py` also forbids `training/agent`, `env` and `evaluate`
-  from importing `teachers`.
-- At evaluation, `act()` is: observation -> network -> sample per head -> buttons.
+- `training/teachers/` holds a route teacher (pathfinding on privileged pose and sectors, with a combat
+  sub-controller that aims only at visible monsters) and an exploration teacher. They only label training data.
+- `submission/` imports only the standard library, `numpy`, `torch` and its own `ddagent` package;
+  `test_submission_imports_nothing_from_training` checks this.
+- At evaluation `act()` is: observation -> network -> sample per head -> buttons.
 
-### Why imitation first, then PPO?
+### Why is the final model imitation, not PPO?
 
-- On our earlier environment, both PPO from scratch and imitation stalled at the first door on
-  generated maps. Those reports are in our development repository, not here.
-- We moved to imitating teachers that already solve the maps: the route teacher exited 25/25 on each of
-  four stages and 71/75 on the batch-4 maps (`training/reports/2026-11-26-teachers-official.md`).
-- On the official wrapper, imitation alone took the val exit count from 2/60 (random) to 17/60
-  (`training/reports/eval/2026-11-26-official-{random,bc1}-val-summary.json`).
-- PPO is meant to fix what imitation cannot: recovering from states the teacher never visited, and
-  optimizing the scoring categories directly.
-- To keep PPO from destroying the imitation policy, the configured run uses:
-  - a value-only warm-up;
-  - LR warm-up;
-  - clip 0.1;
-  - a KL stop;
-  - entropy 0.005;
-  - an imitation loss decaying to a 0.75 floor.
+Because no PPO model passed our selection rule: beat the submission on the same val maps and seeds
+(paired), be no worse on freedoom2, pass `validate.py` (`training/reports/2026-11-27-night-log.md`).
 
-  The flags are in `training/configs/ops/official_ppo1.ps1`. Whether PPO beats imitation is **not
-  measured yet**.
+- PPO run 1 from `bc1`: average of u300-u600 scored 58.43 on val s0 against `bc1`'s 76.99
+  (`2026-11-26-official-ppo1avg-val-summary.json`); checkpoint u600 69.25.
+- PPO run 2, gentle, from `bc2_screen` (1 hour, 724 updates): average of u400-u724 75.96 / 86.36 against
+  91.97 / 88.86; paired difference -9.3 +- 5.5 (night log). The last checkpoint tied at 91.98 on seed 0
+  (`2026-11-27-official-ppo2last-val-summary.json`) and was not adopted.
+- So we do not claim that PPO improved the agent. The trainer is our own: GAE, return scaling, sequence
+  minibatches from the stored hidden state, bootstrapping on time-outs, KL stop, imitation loss to a floor.
 
-### Is your PPO an off-the-shelf library?
+### Did you try DAgger?
 
-No. `training/official/trainer.py` is our own synchronous recurrent PPO: GAE, return scaling,
-sequence minibatches recomputed from the stored hidden state, and bootstrapping from the live
-observation on time-outs. Library code is used only for plumbing (`torch`, `gymnasium`, `numpy`).
+Yes, one round (1,410 student-driven episodes, teacher labels; night log).
 
-### What is your exploration mechanism? Is there curiosity?
-
-- The exploration signals are:
-  - the unique-cell reward, where spinning earns nothing;
-  - prioritized level replay, which favours maps the agent fails;
-  - exploration-teacher data in the imitation loss;
-  - the entropy bonus.
-- **No curiosity or intrinsic reward is used in this pipeline.** The model has an intrinsic value head,
-  but the official trainer does not train it. An episodic coverage bonus exists from our earlier
-  environment and was not ported.
-
-### What failed, and what did we learn?
-
-- **Freedoom stuck doors.**
-  - Our earlier model got stuck at doors that open only from a switch or a walk-over line elsewhere. It
-    pressed USE 42 times at one such door and 590 at another, and on E1M3 it died on a 10%-damage floor
-    (`training/docs/decisions/2026-11-26-port-to-official-wrapper.md`).
-  - Our generator had only made USE-opened doors.
-  - Fix: batch 4 adds 223 switch-opened doors, 146 walk-over doors and 272 damaging-floor patches. All 49
-    remote doors tested in the official wrapper read as "door", do not open on USE, and open from their
-    trigger (`training/reports/2026-11-26-maps-batch4.md`).
-  - Whether the agent now handles them is not measured separately.
-- **Throughput.**
-  - Training on the official wrapper first ran at 182-209 sampled decisions/s on 32 engines.
-  - The cause was the 15.6 ms default Windows timer inside each worker process. With a 1 ms timer request
-    one engine went from 107-138 to 529 decisions/s.
-  - Switching maps on the live engine removed a 0.55-0.80 s rebuild per episode. That rebuild had been
-    stalling every environment.
-  - After both fixes, 8x4 ran at 581 decisions/s end to end
-    (`training/reports/2026-11-26-official-throughput.md`, `training/reports/2026-11-26-official-adapter.md`).
-  - Both changes are training-path only.
-- **The port itself.**
-  - Our first agent used sensors (sector-based map, door cue) that the official wrapper does not
-    provide, so it could not be submitted.
-  - We rebuilt the inputs and action heads on the official observation and kept the trainer, curriculum,
-    maps and teachers.
-  - Old results on our own environment are not comparable and are not quoted as results.
-
-### Does it generalize to unseen maps?
-
-- **Partly, on maps like ours.** The 20 val maps are never trained on but come from the same generator.
-  There the imitation model exits 17/60.
-- **Not yet on real levels.** On freedoom2 MAP01-MAP10 (full-size, never trained on) it reaches 0/20
-  exits. Its mean yardstick is 21.91 against random's 0.6044. Its mean kills are 4.30 against 1.05,
-  its deaths 8 against 14, and its mean cells 16.45 against 14.30 (`training/reports/eval/2026-11-26-official-{random,bc1}-fd2-summary.json`).
-- All runs use seed 0, sampling and a 4,200-tic cap. The yardstick is our own weighting, not the official
-  score.
-- The 20 held-out maps have not been run.
-- Nothing in the input can identify a map: there are no coordinates, map names or ids, and everything is
-  in the player's frame.
-
-### Do you comply with the rules?
-
-- **We have no audit of this submission yet.** The mechanisms are described in `README.md` section 6.
-- The last audit in our development history covered our earlier environment:
-  `reports/audit/2026-11-26-rules-audit-02.md` (2026-11-26, development repository, not copied here).
-  Its overall verdict was FAIL, on a door-cue sensor this submission does not have.
-- Training-only items:
-  - privileged state (rewards, teachers, scoring);
-  - the Windows timer and map hot swap.
-
-  None of them are used by `submission/`.
-- No maps use ACS or game-variable changes.
+- `bc3_dagger`: val 65.69 / 64.45, freedoom2 39.32 (`2026-11-27-official-bc3-*-summary.json`).
+- `bc3b_dagger`: val 73.12 / 84.10, freedoom2 28.02 (`2026-11-27-official-bc3b-*-summary.json`).
+- Both fought better on freedoom2 but lost exits on val, so both were rejected. Likely cause (not tested):
+  stalled-state labels and slow exploration data diluted route following.
 
 ### Why sample actions instead of argmax?
 
-Sampling is the policy as trained, and all evaluations so far used it. The decode mode is a field in
-`submission/weights/config.json`. Argmax was not evaluated, so we cannot say which is better.
+Measured on `bc1` only: greedy scored 82.31 on val against 76.99 sampled, but 12.94 on freedoom2 against
+21.91 (`2026-11-26-official-bc1-greedy-{val,fd2}-summary.json`). We kept sampling. Greedy was not tested
+on `bc2_screen`.
+
+### What is your exploration mechanism? Is there curiosity?
+
+- In the submitted weights the only exploration signal is the exploration teacher's data in imitation.
+- The PPO runs added a unique-cell reward (spinning earns nothing), prioritized level replay and an entropy
+  bonus; those runs were not adopted.
+- **No curiosity or intrinsic reward exists in the final trainer.** The model's intrinsic value head is
+  untrained.
+
+### Does it generalize to unseen maps?
+
+- **On maps like ours, partly.** 20 val maps x3: 25/60 exits on both seeds, score 91.97 / 88.86, 0 and 1
+  deaths. 20 held-out maps x3 (wider settings, more monsters; seed 0 only): 14/60 exits, score 76.37, 2
+  deaths (`2026-11-27-official-bc2-heldout-summary.json`).
+- **On real levels, no exits.** freedoom2 MAP01-MAP10 x2: 0/20 exits, score 23.41 against random's 0.60 and
+  `bc1`'s 21.91; 11 deaths against `bc1`'s 8 (`2026-11-26-official-bc2-fd2-summary.json`). These levels are
+  much longer than the 4,200-tic cap.
+- The score is our own copy of the official categories, not the organizers' score.
+
+### What failed along the way, and what did we learn?
+
+- **Freedoom stuck doors.** An earlier model pressed USE at doors that open only from a switch or walk-over
+  line, and our generator had only made USE doors
+  (`training/docs/decisions/2026-11-26-port-to-official-wrapper.md`). Batch 4 adds 223 switch doors, 146
+  walk-over doors and 272 damaging-floor patches (`training/reports/2026-11-26-maps-batch4.md`). Whether
+  the agent now handles them is not measured separately.
+- **Throughput.** The official wrapper first trained at 182-209 sampled decisions/s at 8x4. A 1 ms timer
+  per worker and live map switching gave 581 decisions/s end to end
+  (`training/reports/2026-11-26-official-throughput.md`, `-official-adapter.md`). Training path only.
+- **PPO and DAgger** did not beat imitation (above).
+
+### Do you comply with the rules?
+
+- **We have no audit of the camera submission.** The latest audit,
+  `training/reports/audit/2026-11-26-submission-audit-01.md` (2026-11-26), covered `bc1`: decision path,
+  inputs, isolation and training-only separation PASS; overall FAIL on the tracked `Dockerfile`; `--docker`
+  and remote state NOT VERIFIED. The Dockerfile is no longer in the repository. That audit states `rgb` is
+  not read, which is no longer true, so it does not cover this model.
+- No maps use ACS or game-variable changes. Training-only items (privileged state for rewards, teachers and
+  scoring; the timer; map hot swap) are not used by `submission/`.
+
+### How was the submission validated?
+
+`validate.py --device cpu` passed on the `bc1` weights (exit on two_rooms, p50 2.4 ms;
+`training/reports/2026-11-26-validate-bc1.md`). A run on the final weights has no report file.
+`validate.py --docker` was not run (the team chose to skip it).
 
 ### How big and how fast is the model?
 
-It has 590,080 parameters. On one CPU thread, `act()` p50 is 1.53 ms and p99 4.41 ms
-(`training/reports/2026-11-26-official-model-submission.md`). Per val map, mean `act()` was
-1.12-2.42 ms (`training/reports/eval/2026-11-26-official-bc1-val.log`).
+`bc1` has 590,080 parameters (`training/reports/2026-11-26-official-model-submission.md`); the count with the
+screen encoder is not recorded. Per-map mean `act()` on val is 1.95-2.59 ms on one CPU thread
+(`2026-11-26-official-bc2-val.log`).

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DoomsDay: Project Brief</title>
+<!-- Hand-written from PROJECT_BRIEF.md (2026-11-27); keep the two in step. -->
+<style>
+@page { size: A4; margin: 18mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.2; margin: 0; color: #000; }
+h1 { font-size: 16pt; margin: 0 0 4pt 0; }
+h2 { font-size: 12.5pt; margin: 6pt 0 3pt 0; }
+p, li { margin: 2pt 0; }
+ul, ol { margin: 2pt 0; padding-left: 16pt; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8pt; line-height: 1.2; background: #f4f4f4; padding: 4pt; margin: 4pt 0; white-space: pre; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+table { border-collapse: collapse; font-size: 9.5pt; margin: 4pt 0; width: 100%; }
+th, td { border: 1px solid #999; padding: 2pt 4pt; text-align: left; vertical-align: top; }
+th { background: #eee; }
+h2, table, pre { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>DoomsDay: Project Brief</h1>
+<p>Track 1, "Can It Play DOOM?" (Yugaantar 2026 · DevForge). Final state, 2026-11-27.</p>
+
+<h2>1. Unique selling point</h2>
+<p>DoomsDay is a small recurrent agent that plays from the official wrapper's ego-centric telemetry plus a 30x40 camera image. Everything in it is our own design, written during the event:</p>
+<ul>
+<li>a <strong>circular ray encoder</strong> that treats the 64 rays over 360° as a ring with no seam;</li>
+<li>an <strong>entity set encoder</strong> for any number of typed, visible entities, in any order;</li>
+<li>a <strong>low-resolution screen encoder</strong>, added because exit switches read as plain walls in the rays;</li>
+<li>a <strong>training pipeline</strong> built on our own map generator (1,281 training maps, including switch-opened doors, walk-over doors and damaging floors) and scripted training-time teachers that the network imitates.</li>
+</ul>
+<p>The submitted model <code>bc2_screen</code> is pure imitation. Our own recurrent PPO and DAgger were run and measured, but did not beat it. Pathfinding and aiming exist only in the teachers; at evaluation every button press is sampled from the network's output.</p>
+
+<h2>2. Neural architecture</h2>
+<pre>official obs dict
+ |- rays (64): distance + hit type --&gt; CircularRayEncoder (3x Conv1d, circular pad) --&gt; 128 -+
+ |- visible_entities (32 slots) ----&gt; EntitySetEncoder (masked attention, pooling) ----&gt; 64 --+
+ |- rgb 120x160 -&gt; 3x30x40 ---------&gt; ScreenEncoder (3x strided Conv2d) -------------&gt; 128 -+
+ |- vitals (17) --------------------&gt; MLP ---------------------------------------------&gt; 32 --+
+ |- previous action (6 heads) ------&gt; embeddings --------------------------------------&gt; 16 --+
+                                         fusion MLP 256 -&gt; GRUCell 256 (memory)
+        6 policy heads (move, strafe, turn, attack, use, next weapon) -&gt; 9 buttons
+        training only, never read to act: values, aux heads, goal_head (7 sub-goals)</pre>
+<ul>
+<li><strong>Inputs</strong> are ego-centric: no coordinates, map names or ids. Entities appear only inside the 90° view and line of sight; the screen is the player's own view. <code>depth</code> is not used.</li>
+<li><strong>Actions.</strong> Six categorical heads; opposite buttons can never be pressed together, by encoding, not mask.</li>
+<li><strong>Cost.</strong> Per-map mean <code>act()</code> on val is 1.95-2.59 ms on one CPU thread, against a 40 ms budget (<code>training/reports/eval/2026-11-26-official-bc2-val.log</code>).</li>
+</ul>
+
+<h2>3. Spatial memory design</h2>
+<p>Memory is the 256-unit GRU state, reset before every map. Two design choices aim at what it keeps; neither effect was measured: an update-gate retention bias (time constants 2-256 steps), and a 7-way sub-goal head (explore, get key, go to locked door, go to exit, fight, open door, recover) trained to predict the teacher's sub-goal from the GRU state. Nothing reads that head to act.</p>
+<p>Limits: no explicit map (a ray-built map was not built); memory length on DOOM maps not measured.</p>
+
+<h2>4. Training and exploration pipeline</h2>
+<ol>
+<li><strong>Maps.</strong> Vanilla-format PWADs, no ACS, four stages (navigation; doors; key + locked door; monsters). Batch 4 adds 223 switch-opened doors, 146 walk-over doors and 272 damaging-floor patches, built after an earlier model stuck at remote-opened doors on Freedoom E1M1/E1M2. Val (20), val2 (15) and held-out (20) are refused in training (<code>training/reports/2026-11-26-maps-batch4.md</code>).</li>
+<li><strong>Teachers (training only).</strong> A route teacher (privileged pose and sectors, a combat sub-controller that aims only at monsters the student can see) and an exploration teacher (frontier exploration over seen cells). They record episodes in the student's observation format.</li>
+<li><strong>Behaviour cloning.</strong> Six heads plus sub-goal, 64-step windows, 16-step burn-in. <code>bc2_screen</code> starts from the rays-only <code>bc1</code> and trains 6,000 steps on 2,274 camera episodes (634,347 decisions) (<code>training/runs/official/bc2_screen.log</code>).</li>
+<li><strong>Built and run, not in the final weights:</strong> our own recurrent PPO (GAE, sequence minibatches, imitation loss to a floor), a stage curriculum with prioritized level replay, and a reward that mirrors the official categories. In the final weights the only exploration signal is the exploration teacher's data. There is no curiosity reward.</li>
+<li><strong>Engineering.</strong> An adapter to the official <code>doom_env</code>; a 1 ms timer and live map switching took 8x4 training from 182-209 sampled to 581 end-to-end decisions/s (<code>training/reports/2026-11-26-official-throughput.md</code>, <code>-official-adapter.md</code>). Training path only.</li>
+</ol>
+
+<h2>5. Results</h2>
+<p>Official <code>doom_env</code>, sampling, 4,200-tic cap, 3 episodes per map (freedoom2: 2). Score is our own copy of the official categories. Val maps are unseen but come from our generator. Sources: <code>training/reports/eval/*-summary.json</code>.</p>
+<table>
+<tr><th>Policy</th><th>Val s0 / s1</th><th>Val exits s0 / s1</th><th>Held-out (s0)</th><th>freedoom2 MAP01-10</th></tr>
+<tr><td>Random</td><td>16.17 / -</td><td>2/60</td><td>-</td><td>0.60 (14 deaths)</td></tr>
+<tr><td><code>bc1</code> rays only</td><td>76.99 / 74.24</td><td>17/60, 16/60</td><td>-</td><td>21.91 (8 deaths)</td></tr>
+<tr><td><strong><code>bc2_screen</code> (submitted)</strong></td><td><strong>91.97 / 88.86</strong></td><td><strong>25/60, 25/60</strong></td><td>76.37, 14/60 exits</td><td>23.41 (11 deaths)</td></tr>
+</table>
+<ul>
+<li>Switch exits on val (36 episodes per seed): <code>bc2_screen</code> 11 and 13, <code>bc1</code> 4 and 3. The latter are counted from the per-map eval logs and the map list.</li>
+<li><code>bc1</code> to <code>bc2</code> is not a controlled camera ablation: <code>bc2</code> also had more training and new data.</li>
+<li>No policy reached an exit on the full-size freedoom2 levels within the cap.</li>
+</ul>
+
+<h2>6. What did not beat it</h2>
+<p>Rule: a candidate must beat the submission on the same val maps and seeds (paired), be no worse on freedoom2, and pass <code>validate.py</code> (<code>training/reports/2026-11-27-night-log.md</code>).</p>
+<table>
+<tr><th>Candidate</th><th>Val</th><th>freedoom2</th><th>Outcome</th></tr>
+<tr><td>PPO run 1 from <code>bc1</code> (avg u300-u600)</td><td>58.43</td><td>-</td><td>lost</td></tr>
+<tr><td>PPO run 2 from <code>bc2</code> (avg u400-u724)</td><td>75.96 / 86.36, paired -9.3 +- 5.5</td><td>-</td><td>lost; last checkpoint tied (91.98, s0)</td></tr>
+<tr><td>Greedy decoding (<code>bc1</code>)</td><td>82.31</td><td>12.94</td><td>kept sampling</td></tr>
+<tr><td>DAgger <code>bc3_dagger</code></td><td>65.69 / 64.45</td><td>39.32</td><td>lost on val</td></tr>
+<tr><td>DAgger <code>bc3b_dagger</code></td><td>73.12 / 84.10</td><td>28.02</td><td>lost on val</td></tr>
+</table>
+<p>DAgger fought better on long levels but lost exits on short maps, where the exit is the largest score item.</p>
+<p><strong>Limits.</strong> No exits on full-size levels; most switch exits still missed; GRU-only memory; the sub-goal head is not used to act; no curiosity bonus; one or two seeds per number. Rules audit of the final camera submission (<code>training/reports/audit/2026-11-27-submission-audit-02.md</code>): no rule failure on any item.</p>
+</body>
+</html>

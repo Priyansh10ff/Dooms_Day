@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "runs/official/bc3b_dagger.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.25,
+ "mean_yardstick": 73.12666666666668,
+ "deaths": 0,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-27-official-bc3b-val",
+ "mean_keys": 0.45,
+ "mean_doors": 1.5833333333333333,
+ "mean_unlocked": 0.36666666666666664,
+ "mean_cells": 23.433333333333334,
+ "mean_kills": 0.5
+}

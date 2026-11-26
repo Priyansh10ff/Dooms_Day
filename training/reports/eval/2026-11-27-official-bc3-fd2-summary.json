@@ -1,0 +1,18 @@
+{
+ "split": "freedoom2",
+ "policy": "runs/official/bc3_dagger.pt",
+ "episodes": 20,
+ "maps": 10,
+ "exit_rate": 0.0,
+ "mean_yardstick": 39.321309523809525,
+ "deaths": 7,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-27-official-bc3-fd2",
+ "mean_keys": 0.0,
+ "mean_doors": 1.15,
+ "mean_unlocked": 0.0,
+ "mean_cells": 21.75,
+ "mean_kills": 7.35
+}
