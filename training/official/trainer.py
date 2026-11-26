@@ -27,12 +27,15 @@ import numpy as np
 import torch
 
 from agent.distributions import FactorizedCategorical
-from agent.official_model import OBS_KEYS, TORCH_DTYPES, OfficialPolicy, build_official_policy, to_tensors
+from agent.official_model import OfficialPolicy, build_official_policy
 from configs.train_config import BCAuxConfig, PPOConfig
 from train.gae import compute_gae
 from train.running_stats import ReturnScale
 
 from . import spec as S
+from .obs_tensors import STORE_DTYPES, obs_to_tensors
+
+OBS_KEYS: tuple[str, ...] = tuple(S.OBS_SHAPES)
 
 
 @dataclass(frozen=True)
@@ -103,7 +106,8 @@ class Rollout:
 
 def allocate(t: int, n: int, hidden: int, device: torch.device) -> Rollout:
     z = lambda *s, dt=torch.float32: torch.zeros(*s, dtype=dt, device=device)  # noqa: E731
-    obs = {k: torch.zeros((t, n) + tuple(shape), dtype=TORCH_DTYPES[k], device=device)
+    # spec dtypes (screen stays uint8: 3,600 B per step); the model converts to float itself
+    obs = {k: torch.zeros((t, n) + tuple(shape), dtype=STORE_DTYPES[k], device=device)
            for k, (shape, _) in S.OBS_SHAPES.items()}
     return Rollout(obs=obs, episode_start=z(t, n), actions=z(t, n, S.N_HEADS, dt=torch.long), logp=z(t, n),
                    values=z(t, n), rewards=z(t, n), terminated=z(t, n, dt=torch.bool),
@@ -169,7 +173,7 @@ class OfficialTrainer:
         for t in range(t_len):
             if should_stop():
                 raise RuntimeError(f"stop requested at rollout step {t}")
-            inp = to_tensors(self.obs, self.device)
+            inp = obs_to_tensors(self.obs, self.device)
             starts = self._t(self.episode_start)
             out, h_new = self.model.step(inp, self.h, starts)
             dist = FactorizedCategorical(out.logits)
@@ -192,7 +196,7 @@ class OfficialTrainer:
             if boot.size:
                 fo = {k: np.stack([st.final_obs[i][k] for i in boot]) for k in OBS_KEYS}
                 bi = torch.as_tensor(boot, device=self.device)
-                fout, _ = self.model.step(to_tensors(fo, self.device), h_new.index_select(0, bi),
+                fout, _ = self.model.step(obs_to_tensors(fo, self.device), h_new.index_select(0, bi),
                                           torch.zeros(boot.size, device=self.device))
                 ro.bootstrap_value[t, bi] = fout.value_ext * scale
             self._ep_ret += st.reward
@@ -212,7 +216,7 @@ class OfficialTrainer:
             self.h = h_new
             self.obs, self.infos = st.obs, st.infos
             self.episode_start = ended.astype(np.float32)
-        last, _ = self.model.step(to_tensors(self.obs, self.device), self.h, self._t(self.episode_start))
+        last, _ = self.model.step(obs_to_tensors(self.obs, self.device), self.h, self._t(self.episode_start))
         ro.last_value.copy_(last.value_ext * scale)
         self.last_stale = stale
         self.stale_timeouts_total += stale

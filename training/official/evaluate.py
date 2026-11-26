@@ -53,16 +53,15 @@ def load_policy(path: str, device: str) -> Any:
     from agent.official_config import OfficialModelConfig
     from agent.official_model import build_official_policy
     blob = torch.load(path, map_location=device, weights_only=False)
+    import dataclasses
+    from agent.official_init import state_from_blob, state_has_screen
     cfg = OfficialModelConfig()
     if isinstance(blob, dict) and "model_config_json" in blob:
-        d = json.loads(blob["model_config_json"])
-        cfg = OfficialModelConfig(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()})
-    sd = blob
-    if isinstance(blob, dict):
-        sd = blob.get("model") or blob.get("trainer", {}).get("model") or blob.get("state_dict") or blob
+        cfg = OfficialModelConfig.from_json_dict(json.loads(blob["model_config_json"]))
+    sd = state_from_blob(blob)
     if not any(k.startswith("goal_head.") for k in sd):
-        import dataclasses
         cfg = dataclasses.replace(cfg, goal_head=False)
+    cfg = dataclasses.replace(cfg, use_screen=state_has_screen(sd))
     m = build_official_policy(cfg, 0).to(device)
     m.load_state_dict(sd, strict=True)
     m.eval()

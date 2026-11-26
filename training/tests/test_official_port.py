@@ -445,3 +445,147 @@ def test_training_config_requests_timer_and_hot_swap() -> None:
     from official.run import parse_args
     ns = parse_args([])
     assert ns.win_timer_ms == 1 and not ns.no_hot_swap and ns.curriculum_config.endswith("config_official_b4.json")
+
+
+# ------------------------------------------------------------------ 22:00 screen (official-2) carried through training
+def _tiny_cfg(use_screen: bool):
+    from agent.official_config import OfficialModelConfig
+    return OfficialModelConfig(ray_conv_channels=(8,), ray_dim=16, entity_token_dim=16, entity_mlp_hidden=16,
+                               vitals_hidden=8, vitals_dim=8, fusion_dim=32, core_hidden=32, use_screen=use_screen,
+                               screen_conv_channels=(4, 8), screen_conv_kernels=(3, 3), screen_conv_strides=(2, 2),
+                               screen_dim=16)
+
+
+class ScreenFakeEnv(FakeOfficialEnv):
+    """FakeOfficialEnv with a random uint8 screen every step."""
+
+    def _obs(self, pa: np.ndarray) -> dict:
+        o = super()._obs(pa)
+        o["screen"] = self.rng.integers(0, 256, S.OBS_SHAPES["screen"][0], dtype=np.uint8)
+        return o
+
+
+def test_screen_space_and_render_default() -> None:
+    from official.env import OfficialEnvConfig, observation_space
+    sp = observation_space()["screen"]
+    assert sp.dtype == np.uint8 and sp.shape == (3, 30, 40) and sp.high.max() == 255
+    assert OfficialEnvConfig(wad="x.wad").renders               # default renders when the spec has a screen
+    with pytest.raises(ValueError):
+        OfficialEnvConfig(wad="x.wad", render_buffers=False)    # would silently give black screens
+    assert not OfficialEnvConfig(wad="x.wad", render_buffers=False, require_screen=False).renders
+
+
+@pytest.mark.parametrize("use_screen", [True, False])
+def test_trainer_stores_screen_uint8_and_update_matches_act_path(use_screen: bool) -> None:
+    import torch
+    from agent.distributions import FactorizedCategorical
+    from configs.train_config import PPOConfig
+    from official.trainer import OfficialRunConfig, OfficialTrainer
+    from train.vec_env import SyncVecEnv
+    venv = SyncVecEnv([lambda: ScreenFakeEnv(5) for _ in range(2)])
+    run = OfficialRunConfig(seed=0, ppo=dataclasses.replace(PPOConfig(), rollout_len=8, num_minibatches=2, epochs=1),
+                            torch_threads=1)
+    tr = OfficialTrainer(venv, _tiny_cfg(use_screen), run)
+    ro = tr.collect()
+    assert ro.obs["screen"].dtype == torch.uint8 and ro.obs["screen"].shape == (8, 2, 3, 30, 40)
+    assert int(ro.obs["screen"].max()) > 0
+    with torch.no_grad():
+        out, _ = tr.model.forward_sequence(ro.obs, ro.h0, ro.episode_start)
+        logp = FactorizedCategorical(out.logits).log_prob(ro.actions)
+    assert torch.allclose(logp, ro.logp, atol=1e-5)
+    assert np.isfinite(tr.update(ro)["pg_loss"])
+
+
+def _write_ds(d, version: str, with_screen: bool, lengths=(9, 10, 11)) -> None:
+    d.mkdir()
+    (d / "meta.json").write_text(json.dumps({"spec_version": version}))
+    rows = []
+    for i, t in enumerate(lengths):
+        a = _episode(t)
+        if with_screen:
+            a["screen"] = np.random.default_rng(i).integers(0, 256, (t, 3, 30, 40), dtype=np.uint8)
+        else:
+            a.pop("screen")
+        np.savez_compressed(d / f"ep_{i:06d}.npz", **a)
+        rows.append({"file": f"ep_{i:06d}.npz", "map_id": f"S0-train-10000{i + 1}", "stage": "S0", "length": t,
+                     "success": False, "seed": i, "noise": 0.0})
+    (d / "index.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+
+
+def test_bc_official1_refused_for_screen_models_accepted_without(tmp_path) -> None:
+    from agent.official_model import build_official_policy
+    from official.bc_data import BCFormatError, BCSampler, episode_loss, load_datasets
+    v1 = tmp_path / "v1"
+    _write_ds(v1, "official-1", with_screen=False)
+    with pytest.raises(BCFormatError, match="Re-collect"):
+        load_datasets([str(v1)], need_screen=True)
+    eps = load_datasets([str(v1)], need_screen=False)
+    assert all("screen" not in e for e in eps) and eps[0]["rays_type"].dtype == np.int8   # compacted
+    m0 = build_official_policy(_tiny_cfg(False), 0)
+    loss, _ = BCSampler(eps, 4, 2, seed=1, device="cpu", burn_in=2).loss(m0)
+    assert np.isfinite(float(loss.detach())) and np.isfinite(episode_loss(m0, eps))
+    with pytest.raises(BCFormatError):     # screen model on screen-less episodes
+        BCSampler(eps, 4, 2, seed=1, device="cpu").loss(build_official_policy(_tiny_cfg(True), 0))
+    v2 = tmp_path / "v2"
+    _write_ds(v2, S.SPEC_VERSION, with_screen=True)
+    e2 = load_datasets([str(v2)], need_screen=True)
+    assert e2[0]["screen"].dtype == np.uint8
+    m1 = build_official_policy(_tiny_cfg(True), 0)
+    s = BCSampler(e2, 4, 2, seed=1, device="cpu", burn_in=2)
+    obs, *_ = s.batch()
+    assert obs["screen"].dtype == np.uint8
+    s = BCSampler(e2, 4, 2, seed=1, device="cpu", burn_in=2)
+    l1, _ = s.loss(m1)
+    l2, _ = BCSampler(e2, 4, 2, seed=1, device="cpu", burn_in=2).loss(m1)
+    assert float(l1.detach()) == float(l2.detach())
+    # official-2 data for a screen-less model: screens are not loaded at all
+    assert all("screen" not in e for e in load_datasets([str(v2)], need_screen=False))
+    with pytest.raises(BCFormatError, match="Re-collect"):     # mixed versions for a screen model
+        load_datasets([str(v2), str(v1)], need_screen=True)
+
+
+def test_bc_ram_cap_is_global_seeded_and_respected(tmp_path) -> None:
+    from official.bc_data import load_datasets, step_bytes
+    a, b = tmp_path / "a", tmp_path / "b"
+    _write_ds(a, S.SPEC_VERSION, True, lengths=(10, 10, 10))
+    _write_ds(b, S.SPEC_VERSION, True, lengths=(10, 10, 10))
+    cap = 25 * step_bytes(True)          # room for 2 of the 6 episodes (both dirs together)
+    e1 = load_datasets([str(a), str(b)], need_screen=True, max_bytes=cap, seed=3)
+    e2 = load_datasets([str(a), str(b)], need_screen=True, max_bytes=cap, seed=3)
+    assert len(e1) == 2 and sum(len(e["action"]) for e in e1) * step_bytes(True) <= cap
+    assert [e["_row"]["file"] for e in e1] == [e["_row"]["file"] for e in e2]
+    real = sum(v.nbytes for e in e1 for k, v in e.items() if k != "_row")
+    assert real <= sum(len(e["action"]) for e in e1) * step_bytes(True)
+    assert len(load_datasets([str(a), str(b)], need_screen=True)) == 6
+
+
+def test_bc_train_screen_and_no_screen_and_evaluator_loads_both(tmp_path) -> None:
+    from official.bc_train import main as bc_main
+    from official.evaluate import load_policy
+    v1, v2 = tmp_path / "v1", tmp_path / "v2"
+    _write_ds(v1, "official-1", with_screen=False)
+    _write_ds(v2, S.SPEC_VERSION, with_screen=True)
+    common = ["--steps", "1", "--batch-seqs", "2", "--seq-len", "4", "--log-every", "1", "--torch-threads", "1"]
+    assert bc_main(["--data", str(v2), "--out", str(tmp_path / "s.pt")] + common) == 0
+    assert bc_main(["--data", str(v1), "--out", str(tmp_path / "n.pt"), "--no-screen"] + common) == 0
+    with pytest.raises(Exception, match="Re-collect"):
+        bc_main(["--data", str(v1), "--out", str(tmp_path / "x.pt")] + common)
+    assert load_policy(str(tmp_path / "s.pt"), "cpu").cfg.use_screen
+    assert not load_policy(str(tmp_path / "n.pt"), "cpu").cfg.use_screen
+
+
+@pytest.mark.skipif(not _engine_ok(), reason="doom_env missing or < 1 GiB free RAM")
+def test_official_env_default_config_gives_a_real_screen() -> None:
+    from maps.loader import training_bundle
+    from official.env import OfficialEnv, OfficialEnvConfig
+    path, lumps, _ = training_bundle("train-all-b3")
+    lump = sorted(lumps)[0]
+    env = OfficialEnv(OfficialEnvConfig(wad=path, lumps=(lump,), default_lump=lump, ticks_min=40, ticks_max=40))
+    try:
+        obs, _ = env.reset(seed=1)
+        assert obs["screen"].dtype == np.uint8 and obs["screen"].shape == (3, 30, 40)
+        assert int(obs["screen"].max()) > 0 and env.observation_space.contains(obs)
+        obs, *_ = env.step(np.array([1, 0, 0, 0, 0, 0]))
+        assert int(obs["screen"].max()) > 0
+    finally:
+        env.close()

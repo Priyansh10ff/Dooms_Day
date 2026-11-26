@@ -50,7 +50,10 @@ class OfficialEnvConfig:
     ticks_max: int = 4200
     engine_cap_margin: int = 35               # engine cap above the sampled cap (1 s)
     seed: int = 0
-    render_buffers: bool = False              # rgb/depth unused (decision D2)
+    # None = on exactly when the spec has "screen" (official-2: the screen is pooled from the
+    # official rgb; with buffers off the wrapper returns all-zero rgb and the screen is black).
+    # False only for benches / models that do not read the screen.
+    render_buffers: bool | None = None
     shaping: str | None = None                # None = official default reward; "official_score"
     expose_privileged: bool = False           # in-process teachers only
     allow_heldout: bool = False               # evaluator only
@@ -63,6 +66,11 @@ class OfficialEnvConfig:
     hot_swap: bool = False
     hot_swap_rebuild_every: int = 0           # rebuild the engine after N hot swaps (0 = never)
     tracker: ScoreTrackerConfig = field(default_factory=ScoreTrackerConfig)
+    require_screen: bool = True               # refuse render_buffers=False (zero screens) unless False
+
+    @property
+    def renders(self) -> bool:
+        return ("screen" in S.OBS_SHAPES) if self.render_buffers is None else bool(self.render_buffers)
 
     def __post_init__(self) -> None:
         if not (0 < self.ticks_min <= self.ticks_max):
@@ -70,6 +78,9 @@ class OfficialEnvConfig:
         parts = {p.lower() for p in os.path.normpath(os.path.abspath(self.wad)).split(os.sep)}
         if HELDOUT_DIR_NAME in parts and not self.allow_heldout:
             raise ValueError(f"refusing held-out map file {self.wad!r} without allow_heldout (evaluation only)")
+        if self.render_buffers is False and "screen" in S.OBS_SHAPES and self.require_screen:
+            raise ValueError("render_buffers=False would give all-zero screens; set require_screen=False "
+                             "only for models that do not read the screen")
         if self.shaping not in (None, "official_score"):
             raise ValueError(f"unknown shaping {self.shaping!r} for OfficialEnv")
 
@@ -90,7 +101,9 @@ def observation_space() -> spaces.Dict:
     """Model arrays (spec.OBS_SHAPES) as a gymnasium Dict of Boxes."""
     out: dict[str, spaces.Space] = {}
     for k, (shape, dt) in S.OBS_SHAPES.items():
-        if dt == "int64":
+        if dt == "uint8":
+            out[k] = spaces.Box(0, 255, shape, np.uint8)
+        elif dt == "int64":
             hi = {"rays_type": S.N_RAY_TYPES - 1, "ent_type": S.N_ENT_TYPES - 1}.get(k, max(S.HEAD_SIZES) - 1)
             out[k] = spaces.Box(0, hi, shape, np.int64)
         else:
@@ -146,7 +159,7 @@ class OfficialEnv(gym.Env):
         self._swaps_since_build = 0
         from doom_env import make_env
         self.env = make_env(self.cfg.wad, lump, episode_ticks=self.cfg.ticks_max + self.cfg.engine_cap_margin,
-                            render_buffers=self.cfg.render_buffers)
+                            render_buffers=self.cfg.renders)
         self.lump = lump
         self.builds += 1
 

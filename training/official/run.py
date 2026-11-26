@@ -75,6 +75,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a.add_argument("--run-dir", default=None)
     a.add_argument("--resume", default=None)
     a.add_argument("--init-from", default=None, help="model weights (BC output or checkpoint) for a fresh run")
+    a.add_argument("--no-screen", action="store_true", help="fresh model without the screen encoder (official-1 layout)")
     a.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
     a.add_argument("--bc-data", default=None, metavar="DIR[,DIR...]", help="official BC datasets (BC_FORMAT.md)")
     a.add_argument("--bc-coef", type=float, default=0.0)
@@ -87,6 +88,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     a.add_argument("--bc-seq-len", type=int, default=64)
     a.add_argument("--bc-burn-in", type=int, default=16)
     a.add_argument("--bc-mode", default="window", choices=("window", "stream"))
+    a.add_argument("--bc-max-gb", type=float, default=1.2,
+                   help="cap on BC data held in the main process (GiB, all --bc-data dirs together; seeded subset)")
     ns = a.parse_args(argv)
     if (ns.bc_coef > 0 or ns.goal_head_coef > 0) and not ns.bc_data:
         a.error("--bc-coef / --goal-head-coef need --bc-data")
@@ -184,18 +187,27 @@ def main(argv: list[str] | None = None) -> int:
                                 shaping=env_cfg.shaping, bundle_id=ns.bundle, ticks_min=ns.ticks_min,
                                 ticks_max=ns.ticks_max, bc=_bc_config(ns), bc_burn_in=ns.bc_burn_in,
                                 bc_mode=ns.bc_mode, init_from=ns.init_from, min_free_gb=ns.min_free_gb)
-        model_cfg = OfficialModelConfig()
+        model_cfg = dataclasses.replace(OfficialModelConfig(), use_screen=not ns.no_screen)
         if blob is not None:
-            model_cfg = OfficialModelConfig(**_tuples(json.loads(blob["model_config_json"])))
+            model_cfg = OfficialModelConfig.from_json_dict(json.loads(blob["model_config_json"]))
         trainer = OfficialTrainer(venv, model_cfg, run)
         if ns.init_from:
+            from agent.official_init import load_init_weights, state_from_blob
             src = torch.load(ns.init_from, map_location="cpu", weights_only=False)
-            sd = src.get("model") or src.get("trainer", {}).get("model") or src.get("state_dict") or src
-            trainer.model.load_state_dict(sd, strict=True)
-            print(f"init-from {ns.init_from}: weights loaded (strict)")
+            rep = load_init_weights(trainer.model, state_from_blob(src))
+            print(f"init-from {ns.init_from}: {rep['copied']} tensors copied, grown {rep['grown']}, "
+                  f"{len(rep['kept_init'])} new tensors (zero-read screen columns)")
         if ns.bc_data:
-            from .bc_data import BCSampler, load_dataset
-            eps = [e for d in ns.bc_data.split(",") if d.strip() for e in load_dataset(d.strip())]
+            from .bc_data import BCFormatError, BCSampler, load_datasets
+            from .obs_tensors import model_uses_screen
+            try:
+                # one global cap over all dirs; screens loaded only when the model reads them
+                eps = load_datasets([d.strip() for d in ns.bc_data.split(",") if d.strip()],
+                                    need_screen=model_uses_screen(trainer.model.cfg),
+                                    max_bytes=int(ns.bc_max_gb * GIB), seed=ns.seed + 5, log=print)
+            except BCFormatError as e:
+                print(f"refusing --bc-data: {e}", file=sys.stderr)
+                return 9
             trainer.attach_bc(BCSampler(eps, ns.bc_seq_len, ns.bc_batch_seqs, ns.seed + 4, trainer.device,
                                         burn_in=ns.bc_burn_in, mode=ns.bc_mode))
             if ns.goal_head_coef > 0 and not any("goal_mode" in e for e in eps):
@@ -223,7 +235,7 @@ def _bc_config(ns: argparse.Namespace) -> Any:
     dirs = tuple(os.path.abspath(d.strip()) for d in ns.bc_data.split(",") if d.strip())
     return BCAuxConfig(data_dirs=dirs, coef=ns.bc_coef, coef_final=ns.bc_coef_final, decay_mode=ns.bc_decay_mode,
                        decay_updates=ns.bc_decay_updates, decay_rate=ns.bc_decay_rate, batch_seqs=ns.bc_batch_seqs,
-                       seq_len=ns.bc_seq_len, goal_coef=ns.goal_head_coef)
+                       seq_len=ns.bc_seq_len, goal_coef=ns.goal_head_coef, max_bytes=int(ns.bc_max_gb * GIB))
 
 
 def _tuples(d: dict) -> dict:

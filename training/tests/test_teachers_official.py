@@ -120,3 +120,22 @@ def test_trigger_anchor_lies_beyond_the_trigger() -> None:
     a = _trigger_anchor({"door_center": [2480.0, -672.0], "trigger_center": [2624.0, -672.0]}, 24)
     assert a.kind == "walk_trigger" and a.door_sector == 24
     assert (a.x, a.y) == (2624.0 + TRIGGER_BEYOND, -672.0)
+
+
+def test_collect_official_stage_episodes_and_exit_kind_filter() -> None:
+    """--stage-episodes / --stage-exit-kind: per-stage episode counts; filtered stages keep only that exit kind."""
+    from collections import Counter
+
+    from teachers.collect_official import exit_kind_of, make_jobs, parse_args, train_maps
+    cfg = parse_args("--teacher route --stages S0 S2 --batches 1 --episodes-per-map 2 "
+                     "--stage-episodes S0=1 --stage-exit-kind S0=switch --noise 0.1 --clean-every 2".split())
+    jobs = make_jobs(cfg)
+    n_s0 = len(train_maps(("S0",), (1,), {"S0": "switch"}))
+    n_s2 = len(train_maps(("S2",), (1,)))
+    assert n_s0 > 0 and n_s2 > 0
+    per = Counter(j.stage for j in jobs)
+    assert per == {"S0": n_s0, "S2": 2 * n_s2}
+    assert all(exit_kind_of(j.map_id) == "switch" for j in jobs if j.stage == "S0")
+    assert {exit_kind_of(j.map_id) for j in jobs if j.stage == "S2"} <= {"switch", "pad"}
+    assert len({j.episode for j in jobs}) == len(jobs)
+    assert make_jobs(cfg) == jobs                                   # deterministic

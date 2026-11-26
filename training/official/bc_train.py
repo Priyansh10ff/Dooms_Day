@@ -45,17 +45,29 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--log-every", type=int, default=100)
     a.add_argument("--burn-in", type=int, default=16, help="window mode: steps that only warm the GRU")
     a.add_argument("--mode", default="window", choices=("window", "stream"))
+    a.add_argument("--init-from", default=None,
+                   help="start from these weights (agent.official_init: an official-1 model grows a zero-read screen encoder)")
+    a.add_argument("--no-screen", action="store_true", help="model without the screen encoder (official-1 layout)")
+    a.add_argument("--max-gb", type=float, default=None, help="cap on loaded BC data in RAM (GiB; seeded subset)")
     ns = a.parse_args(argv)
     import torch
     torch.set_num_threads(ns.torch_threads)
     from agent.official_config import OfficialModelConfig
     from agent.official_model import build_official_policy
-    from .bc_data import BCSampler, episode_loss, load_dataset
-    eps = [e for d in ns.data.split(",") if d.strip() for e in load_dataset(d.strip())]
+    from .bc_data import BCSampler, episode_loss, load_datasets
+    cfg = dataclasses.replace(OfficialModelConfig(), use_screen=not ns.no_screen)
+    # screen model: official-1 data (no screen) refused with a message; --no-screen: screens not read
+    eps = load_datasets([d.strip() for d in ns.data.split(",") if d.strip()], need_screen=not ns.no_screen,
+                        max_bytes=None if ns.max_gb is None else int(ns.max_gb * 2**30), seed=ns.seed, log=print)
     tr, va = split_by_map(eps, ns.val_frac, ns.seed)
-    print(f"bc: {len(tr)} train episodes, {len(va)} held-back episodes (by map)")
-    cfg = OfficialModelConfig()
-    model = build_official_policy(cfg, ns.seed).to(ns.device)
+    print(f"bc: {len(tr)} train episodes, {len(va)} held-back episodes (by map); use_screen {not ns.no_screen}")
+    model = build_official_policy(cfg, ns.seed)
+    if ns.init_from:
+        from agent.official_init import load_init_weights, state_from_blob
+        rep = load_init_weights(model, state_from_blob(torch.load(ns.init_from, map_location="cpu", weights_only=False)))
+        print(f"init-from {ns.init_from}: {rep['copied']} tensors copied, grown {rep['grown']}, "
+              f"{len(rep['kept_init'])} new tensors")
+    model = model.to(ns.device)
     opt = torch.optim.Adam(model.parameters(), lr=ns.lr, eps=1e-5)
     s_tr = BCSampler(tr, ns.seq_len, ns.batch_seqs, ns.seed + 1, ns.device, burn_in=ns.burn_in, mode=ns.mode)
     t0 = time.time()
@@ -78,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
                             "update_idx": 0, "decisions_done": 0},
                 "model_config_json": json.dumps(dataclasses.asdict(cfg)), "kind": "official_bc",
                 "bc": json.dumps({"data": ns.data, "steps": ns.steps, "mode": ns.mode, "burn_in": ns.burn_in,
-                                  "seq_len": ns.seq_len, "final_heldback_loss": val_loss if va else None})}, ns.out)
+                                  "seq_len": ns.seq_len, "init_from": ns.init_from, "final_heldback_loss": val_loss if va else None})}, ns.out)
     print(f"saved {ns.out}")
     return 0
 

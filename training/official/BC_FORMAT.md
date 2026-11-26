@@ -1,4 +1,4 @@
-# BC data format for the official spec (`official-1`)
+# BC data format for the official spec (`official-2`; `official-1` = the same without `screen`)
 
 Written 2026-11-26 16:00 for the teacher agent (writer) and `official/bc_data.py` (reader).
 The reader validates every file against this page. `official/bc_data.py:validate_episode`
@@ -12,7 +12,7 @@ data/teacher_official/<dataset name>/
     ep_000001.npz
     ...
     index.jsonl        one JSON line per episode file
-    meta.json          {"spec_version": "official-1", "teacher": "...", "created": "..."}
+    meta.json          {"spec_version": "official-2", "teacher": "...", "created": "..."}
 ```
 
 ## Arrays in each `ep_XXXXXX.npz` (T = episode length in decisions)
@@ -29,6 +29,7 @@ observation dict. Do not add privileged data.
 | `ent_type` | (T, 32) | int64 | values 0..11 |
 | `ent_mask` | (T, 32) | float32 | 0/1 |
 | `vitals` | (T, 17) | float32 | already scaled by `VITALS_SCALE` |
+| `screen` | (T, 3, 30, 40) | uint8 | `obs_from_official(...)["screen"]`: the official `rgb` averaged over 4x4 blocks (`spec.screen_from_rgb`). The engine MUST render buffers (`make_env(..., render_buffers=True)`); with buffers off the rgb is all zero and so is the screen. Stored uint8, never float. Absent in `official-1` data. |
 | `prev_action` | (T, 6) | int64 | the EXECUTED head action of the previous step; zeros at t = 0 |
 | `action` | (T, 6) | int64 | the teacher's LABEL at step t, head order `spec.HEADS` (move 3, strafe 3, turn 3, attack 2, use 2, next_weapon 2) |
 | `executed_action` | (T, 6) | int64 | the head action actually sent (`heads_to_buttons(executed_action[t])`); equals `action` unless DAgger / noise replaced it |
@@ -42,8 +43,16 @@ Rules the reader enforces:
 2. Every head value is inside its head size (`spec.HEAD_SIZES`).
 3. Shapes and dtypes as in the table (`spec.OBS_SHAPES` for the observation keys).
 4. No NaN / inf in float arrays.
-5. `meta.json` `spec_version` equals `official.spec.SPEC_VERSION` (this replaces the old
-   `obs_version` check). A dataset with another version is refused.
+5. `meta.json` `spec_version` is `official-2` (`official.spec.SPEC_VERSION`) or `official-1`.
+   `official-1` datasets have no `screen` key (e.g. `data/teacher/off_v1_*`). They are
+   accepted ONLY for models with `use_screen` False (`bc_train --no-screen`, or a run whose
+   model has no screen encoder); a screen model refuses them with a message saying to
+   re-collect. Any other version is refused.
+6. RAM: loaders (`official.bc_data.load_datasets`) keep int64 arrays as int8 in memory and
+   drop `executed_action` after validation; with screens a step costs about 4.8 KB in RAM
+   (1.2 KB without). `train.run_doom --env official --bc-max-gb G` (default 1.2) and
+   `official.bc_train --max-gb G` cap the loaded data over ALL `--bc-data` dirs together by
+   a seeded choice of whole episodes, made before any file is opened.
 
 The executed action must go to the env as `heads_to_buttons(executed_action[t])`, the same
 mapping the trainer and the submission use. Do not press buttons the heads cannot express
