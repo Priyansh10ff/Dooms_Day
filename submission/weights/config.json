@@ -29,10 +29,27 @@
     "ray_dim": 128,
     "ray_type_embed_dim": 8,
     "recurrent": true,
+    "screen_conv_channels": [
+      16,
+      32,
+      32
+    ],
+    "screen_conv_kernels": [
+      5,
+      3,
+      3
+    ],
+    "screen_conv_strides": [
+      2,
+      2,
+      2
+    ],
+    "screen_dim": 128,
+    "use_screen": false,
     "vitals_dim": 32,
     "vitals_hidden": 64
   },
   "seed": 0,
   "source": "bc1.pt",
-  "spec_version": "official-1"
+  "spec_version": "official-2"
 }

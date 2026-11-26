@@ -49,10 +49,11 @@ from .official_config import OfficialModelConfig
 TensorDict = dict[str, torch.Tensor]
 
 OBS_KEYS: tuple[str, ...] = tuple(S.OBS_SHAPES)
+SCREEN_INIT_SEED_OFFSET = 7919  # screen encoder init stream = build seed + this (see OfficialPolicy)
 TORCH_DTYPES: dict[str, torch.dtype] = {
     "rays_dist": torch.float32, "rays_type": torch.long, "ent_feat": torch.float32,
     "ent_type": torch.long, "ent_mask": torch.float32, "vitals": torch.float32,
-    "prev_action": torch.long,
+    "prev_action": torch.long, "screen": torch.uint8,
 }
 
 
@@ -106,6 +107,34 @@ class CircularRayEncoder(nn.Module):
         return z
 
 
+class ScreenEncoder(nn.Module):
+    """screen (B, 3, 30, 40) uint8 -> (B, screen_dim). Input scaled to [0, 1]; strided Conv2d
+    stack with ReLU (padding k//2), flatten, Linear + ReLU. Sizes from OfficialModelConfig."""
+
+    def __init__(self, cfg: OfficialModelConfig) -> None:
+        super().__init__()
+        self.in_shape: tuple[int, ...] = tuple(S.OBS_SHAPES["screen"][0])
+        self.out_dim = cfg.screen_dim
+        n = len(cfg.screen_conv_channels)
+        assert len(cfg.screen_conv_kernels) == n and len(cfg.screen_conv_strides) == n,             "screen_conv_channels / kernels / strides must have the same length"
+        layers: list[nn.Module] = []
+        c_in = self.in_shape[0]
+        for c_out, k, st in zip(cfg.screen_conv_channels, cfg.screen_conv_kernels, cfg.screen_conv_strides):
+            layers += [nn.Conv2d(c_in, c_out, k, st, padding=k // 2), nn.ReLU()]
+            c_in = c_out
+        self.conv = nn.Sequential(*layers)
+        with torch.no_grad():
+            flat = self.conv(torch.zeros(1, *self.in_shape)).numel()
+        self.out = nn.Sequential(nn.Linear(flat, cfg.screen_dim), nn.ReLU())
+
+    def forward(self, screen: torch.Tensor) -> torch.Tensor:
+        b = screen.shape[0]
+        assert tuple(screen.shape[1:]) == self.in_shape,             f"screen expected (B, {self.in_shape}), got {tuple(screen.shape)}"
+        z = self.out(self.conv(screen.float() * (1.0 / 255.0)).flatten(1))
+        assert z.shape == (b, self.out_dim), f"screen code expected (B, {self.out_dim})"
+        return z
+
+
 class VitalsEncoder(nn.Module):
     def __init__(self, cfg: OfficialModelConfig) -> None:
         super().__init__()
@@ -127,6 +156,8 @@ class OfficialPolicy(nn.Module):
         self.vitals = VitalsEncoder(cfg)
         self.prev_action = PrevActionEncoder(S.HEAD_SIZES, cfg)  # type: ignore[arg-type]
         fused_in = self.rays.out_dim + self.entities.out_dim + self.vitals.out_dim + self.prev_action.out_dim
+        if cfg.use_screen:
+            fused_in += cfg.screen_dim  # screen features are the LAST fusion columns (agent.official_init)
         self.fusion = nn.Sequential(nn.Linear(fused_in, cfg.fusion_dim), nn.ReLU())
         self.core = nn.GRUCell(cfg.fusion_dim, cfg.core_hidden)
         h = cfg.core_hidden
@@ -153,6 +184,24 @@ class OfficialPolicy(nn.Module):
             self.goal_head = nn.Linear(h, N_GOAL_MODES)
             nn.init.orthogonal_(self.goal_head.weight, gain=cfg.orthogonal_unit_gain)
             nn.init.zeros_(self.goal_head.bias)
+        # Screen encoder: built after everything else from its own forked RNG (seeded from the
+        # build seed + SCREEN_INIT_SEED_OFFSET, consuming no draws of the main stream), so the
+        # other parameters do not depend on goal_head and use_screen=False draws are unchanged.
+        self.screen: ScreenEncoder | None = None
+        if cfg.use_screen:
+            with torch.random.fork_rng(devices=[]):
+                torch.manual_seed(torch.initial_seed() + SCREEN_INIT_SEED_OFFSET)
+                self.screen = self._build_screen(cfg)
+
+    @staticmethod
+    def _build_screen(cfg: OfficialModelConfig) -> "ScreenEncoder":
+        screen = ScreenEncoder(cfg)
+        if cfg.init_scheme == "orthogonal":
+            for m in screen.modules():
+                if isinstance(m, (nn.Linear, nn.Conv2d)):
+                    nn.init.orthogonal_(m.weight, gain=cfg.orthogonal_hidden_gain)
+                    nn.init.zeros_(m.bias)
+        return screen
 
     # ------------------------------------------------------------ pieces
     def initial_state(self, batch: int, device: torch.device | str = "cpu") -> torch.Tensor:
@@ -161,13 +210,15 @@ class OfficialPolicy(nn.Module):
     def encode(self, obs: TensorDict) -> torch.Tensor:
         """obs tensors with ONE leading batch dim -> (B, fusion_dim)."""
         b = obs["vitals"].shape[0]
-        z = torch.cat([
+        parts = [
             self.rays(obs["rays_dist"].float(), obs["rays_type"]),
             self.entities(obs["ent_feat"].float(), obs["ent_type"], obs["ent_mask"]),
             self.vitals(obs["vitals"].float()),
             self.prev_action(obs["prev_action"]),
-        ], dim=-1)
-        x = self.fusion(z)
+        ]
+        if self.screen is not None:
+            parts.append(self.screen(obs["screen"]))
+        x = self.fusion(torch.cat(parts, dim=-1))
         assert x.shape == (b, self.cfg.fusion_dim), f"fused expected (B, {self.cfg.fusion_dim}), got {tuple(x.shape)}"
         return x
 

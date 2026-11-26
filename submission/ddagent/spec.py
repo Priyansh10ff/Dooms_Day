@@ -21,7 +21,10 @@ OBSERVATION (arrays the model receives; built from the official observation dict
   ent_mask    (32,)    float32  1 = real entity                          (visible_entities.mask)
   vitals      (17,)    float32  official vitals, scaled by VITALS_SCALE   (vitals)
   prev_action (6,)     int64    the executed previous action, head order above; zeros at episode start
-rgb and depth are NOT used (decision D2, 2026-11-26).
+  screen      (3,30,40) uint8   the official rgb (120x160x3) averaged over 4x4 pixel blocks, channels
+                                first (SPEC_VERSION official-2, added 2026-11-26 22:00 by Priyansh's
+                                decision: exit switches read as plain walls in the rays, so the agent
+                                needs to see them). depth is NOT used.
 """
 from __future__ import annotations
 
@@ -94,8 +97,18 @@ OBS_SHAPES: dict[str, tuple[tuple[int, ...], str]] = {
     "ent_mask": ((MAX_ENTITIES,), "float32"),
     "vitals": ((N_VITALS,), "float32"),
     "prev_action": ((N_HEADS,), "int64"),
+    "screen": ((3, 30, 40), "uint8"),
 }
-SPEC_VERSION = "official-1"
+SPEC_VERSION = "official-2"
+SCREEN_POOL = 4  # 120x160 -> 30x40
+
+
+def screen_from_rgb(rgb) -> np.ndarray:
+    """Official rgb (120,160,3) uint8 -> (3,30,40) uint8, mean over 4x4 blocks (rounded)."""
+    a = np.asarray(rgb, dtype=np.float32)
+    h, w = a.shape[0] // SCREEN_POOL, a.shape[1] // SCREEN_POOL
+    a = a[: h * SCREEN_POOL, : w * SCREEN_POOL].reshape(h, SCREEN_POOL, w, SCREEN_POOL, 3).mean(axis=(1, 3))
+    return np.ascontiguousarray(np.clip(np.rint(a), 0, 255).astype(np.uint8).transpose(2, 0, 1))
 
 
 def obs_from_official(obs: dict, prev_action=None) -> dict[str, np.ndarray]:
@@ -113,4 +126,5 @@ def obs_from_official(obs: dict, prev_action=None) -> dict[str, np.ndarray]:
         "ent_mask": np.asarray(ents["mask"], np.float32),
         "vitals": np.clip(vit, -10.0, 10.0).astype(np.float32),
         "prev_action": pa,
+        "screen": screen_from_rgb(obs["rgb"]),
     }

@@ -41,11 +41,20 @@ class PolicyConfig:
     recurrent: bool
     n_key_bits: int
     goal_head: bool
+    # screen encoder (spec official-2); absent from official-1 configs, which means no screen
+    use_screen: bool = False
+    screen_conv_channels: tuple[int, ...] = ()
+    screen_conv_kernels: tuple[int, ...] = ()
+    screen_conv_strides: tuple[int, ...] = ()
+    screen_dim: int = 0
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "PolicyConfig":
         """Takes the full training config dict; init-only fields are ignored."""
-        names = [f.name for f in dataclasses.fields(cls)]
+        optional = {"use_screen", "screen_conv_channels", "screen_conv_kernels", "screen_conv_strides", "screen_dim"}
+        names = [f.name for f in dataclasses.fields(cls) if f.name in d or f.name not in optional]
+        if d.get("use_screen", False):
+            names = sorted(set(names) | optional)
         missing = [n for n in names if n not in d]
         if missing:
             raise ValueError(f"model config lacks fields {missing}")
@@ -113,6 +122,29 @@ class EntitySetEncoder(nn.Module):
         return pooled.squeeze(1)
 
 
+class ScreenEncoder(nn.Module):
+    """Same computation as training/agent/official_model.ScreenEncoder."""
+
+    def __init__(self, cfg: PolicyConfig) -> None:
+        super().__init__()
+        self.in_shape: tuple[int, ...] = tuple(S.OBS_SHAPES["screen"][0])
+        self.out_dim = cfg.screen_dim
+        layers: list[nn.Module] = []
+        c_in = self.in_shape[0]
+        for c_out, k, st in zip(cfg.screen_conv_channels, cfg.screen_conv_kernels, cfg.screen_conv_strides):
+            layers += [nn.Conv2d(c_in, c_out, k, st, padding=k // 2), nn.ReLU()]
+            c_in = c_out
+        self.conv = nn.Sequential(*layers)
+        with torch.no_grad():
+            flat = self.conv(torch.zeros(1, *self.in_shape)).numel()
+        self.out = nn.Sequential(nn.Linear(flat, cfg.screen_dim), nn.ReLU())
+
+    def forward(self, screen: torch.Tensor) -> torch.Tensor:
+        b = screen.shape[0]
+        assert tuple(screen.shape[1:]) == self.in_shape,             f"screen expected (B, {self.in_shape}), got {tuple(screen.shape)}"
+        return self.out(self.conv(screen.float() * (1.0 / 255.0)).flatten(1))
+
+
 class VitalsEncoder(nn.Module):
     def __init__(self, cfg: PolicyConfig) -> None:
         super().__init__()
@@ -150,6 +182,8 @@ class InferencePolicy(nn.Module):
         self.vitals = VitalsEncoder(cfg)
         self.prev_action = PrevActionEncoder(S.HEAD_SIZES, cfg)
         fused_in = self.rays.out_dim + self.entities.out_dim + self.vitals.out_dim + self.prev_action.out_dim
+        if cfg.use_screen:
+            fused_in += cfg.screen_dim  # screen features are the LAST fusion columns
         self.fusion = nn.Sequential(nn.Linear(fused_in, cfg.fusion_dim), nn.ReLU())
         self.core = nn.GRUCell(cfg.fusion_dim, cfg.core_hidden)
         h = cfg.core_hidden
@@ -160,6 +194,7 @@ class InferencePolicy(nn.Module):
         self.aux_damage = nn.Linear(h, 1)
         self.aux_monsters = nn.Linear(h, 1)
         self.goal_head: nn.Linear | None = nn.Linear(h, N_GOAL_MODES) if cfg.goal_head else None
+        self.screen: ScreenEncoder | None = ScreenEncoder(cfg) if cfg.use_screen else None
 
     def initial_state(self, batch: int, device: torch.device | str = "cpu") -> torch.Tensor:
         return torch.zeros(batch, self.cfg.core_hidden, device=device)
@@ -169,13 +204,15 @@ class InferencePolicy(nn.Module):
         Episode boundaries are handled by the caller (reset() zeroes h)."""
         b = obs["vitals"].shape[0]
         assert h.shape == (b, self.cfg.core_hidden), f"hidden expected (B, {self.cfg.core_hidden}), got {tuple(h.shape)}"
-        z = torch.cat([
+        parts = [
             self.rays(obs["rays_dist"].float(), obs["rays_type"]),
             self.entities(obs["ent_feat"].float(), obs["ent_type"], obs["ent_mask"]),
             self.vitals(obs["vitals"].float()),
             self.prev_action(obs["prev_action"]),
-        ], dim=-1)
-        x = self.fusion(z)
+        ]
+        if self.screen is not None:
+            parts.append(self.screen(obs["screen"]))
+        x = self.fusion(torch.cat(parts, dim=-1))
         if not self.cfg.recurrent:
             h = torch.zeros_like(h)
         h_new = self.core(x, h)

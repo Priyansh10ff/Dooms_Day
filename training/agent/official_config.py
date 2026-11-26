@@ -38,6 +38,15 @@ class OfficialModelConfig:
     vitals_dim: int = 32
     prev_action_dim: int = 16
 
+    # --- screen encoder (SPEC official-2 "screen" (3,30,40) uint8): input /255 -> strided Conv2d
+    # stack (padding k//2) -> flatten -> Linear screen_dim. Its features are concatenated LAST
+    # into the fusion input. A config without this key (official-1 checkpoints) means False.
+    use_screen: bool = True
+    screen_conv_channels: tuple[int, ...] = (16, 32, 32)
+    screen_conv_kernels: tuple[int, ...] = (5, 3, 3)
+    screen_conv_strides: tuple[int, ...] = (2, 2, 2)
+    screen_dim: int = 128
+
     # --- fusion and core
     fusion_dim: int = 256
     core_hidden: int = 256
@@ -67,6 +76,8 @@ class OfficialModelConfig:
         unknown = set(d) - names
         if unknown:
             raise ValueError(f"unknown OfficialModelConfig fields: {sorted(unknown)}")
+        d = dict(d)
+        d.setdefault("use_screen", False)  # official-1 checkpoints were saved before the field existed
         return cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()})
 
     @classmethod

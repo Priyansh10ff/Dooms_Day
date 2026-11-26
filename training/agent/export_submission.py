@@ -6,12 +6,13 @@
 Reads a trainer-layout blob (`blob["trainer"]["model"]` + `blob["model_config_json"]`) or a plain
 state_dict (then `--model-config` JSON, default = OfficialModelConfig()). Writes
   model.pt     plain {name: tensor} state_dict (loads with torch.load(weights_only=True) on any torch)
-  config.json  {"spec_version", "model": OfficialModelConfig fields, "decode", "seed", "source"}
+  config.json  {"spec_version", "model": OfficialModelConfig fields incl. use_screen, "decode", "seed", "source"}
 The state_dict is checked by a strict load into OfficialPolicy before anything is written.
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 from pathlib import Path
@@ -38,6 +39,7 @@ def load_source(path: str, model_config_path: str | None) -> tuple[dict[str, tor
         state = blob
         cfg = (OfficialModelConfig.from_json(Path(model_config_path).read_text(encoding="utf-8"))
                if model_config_path else OfficialModelConfig())
+        cfg = dataclasses.replace(cfg, use_screen=any(k.startswith("screen.") for k in state))
     else:
         raise ValueError(f"{path!r} is neither a trainer checkpoint nor a plain state_dict")
     return state, cfg

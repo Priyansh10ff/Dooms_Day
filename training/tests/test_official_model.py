@@ -43,6 +43,7 @@ def random_obs(rng: np.random.Generator, lead: tuple[int, ...]) -> dict[str, np.
         "ent_mask": (rng.random((*lead, S.MAX_ENTITIES)) < 0.3).astype(np.float32),
         "vitals": rng.normal(size=(*lead, S.N_VITALS)).astype(np.float32),
         "prev_action": np.stack([rng.integers(0, n, lead) for n in S.HEAD_SIZES], axis=-1),
+        "screen": rng.integers(0, 256, (*lead, *S.OBS_SHAPES["screen"][0])).astype(np.uint8),
     }
     o["ent_mask"][..., 0, :] = 0.0 if len(lead) > 1 else o["ent_mask"][..., 0, :]  # an empty set somewhere
     return o
@@ -157,7 +158,9 @@ def test_spec_copy_is_byte_identical() -> None:
     assert (SUBMISSION / "ddagent" / "spec.py").read_bytes() == (TRAINING / "official" / "spec.py").read_bytes()
 
 
-def test_submission_copy_gives_identical_outputs(model: OfficialPolicy) -> None:
+@pytest.mark.parametrize("use_screen", [True, False])
+def test_submission_copy_gives_identical_outputs(use_screen: bool) -> None:
+    model = build_official_policy(dataclasses.replace(OfficialModelConfig(), use_screen=use_screen), SEED).eval()
     dm, _ = ddagent()
     assert dm.N_GOAL_MODES == N_GOAL_MODES
     copy = dm.InferencePolicy(dm.PolicyConfig.from_dict(model.cfg.to_json_dict())).eval()
@@ -254,3 +257,102 @@ def test_export_main_from_trainer_blob_and_plain_state(tmp_path: Path, model: Of
         assert all(torch.equal(got[k], v) for k, v in state.items())
         conf = json.loads((out / "config.json").read_text(encoding="utf-8"))
         assert conf["source"] == name and OfficialModelConfig.from_json_dict(conf["model"]) == model.cfg
+
+
+# ---------------------------------------------------------------- screen encoder + init-from growth
+from agent.official_init import load_init_weights, state_from_blob, state_has_screen  # noqa: E402
+
+NO_SCREEN = dataclasses.replace(OfficialModelConfig(), use_screen=False)
+
+
+def _outputs(m: OfficialPolicy, seq: dict[str, np.ndarray]) -> tuple[list[torch.Tensor], torch.Tensor, torch.Tensor]:
+    t, b = seq["vitals"].shape[:2]
+    starts = torch.zeros(t, b)
+    starts[0] = 1.0
+    with torch.no_grad():
+        out, h = m.forward_sequence(to_tensors(seq), m.initial_state(b), starts)
+    return out.logits, out.value_ext, h
+
+
+def test_screen_encoder_shapes_and_effect(model: OfficialPolicy) -> None:
+    assert model.cfg.use_screen and model.screen is not None
+    rng = np.random.default_rng(11)
+    obs = random_obs(rng, (4,))
+    z = model.screen(to_tensors(obs)["screen"])
+    assert z.shape == (4, model.cfg.screen_dim)
+    assert model.fusion[0].in_features == 240 + model.cfg.screen_dim
+    other = dict(obs, screen=rng.integers(0, 256, obs["screen"].shape).astype(np.uint8))
+    with torch.no_grad():
+        a, _ = model.step(to_tensors(obs), model.initial_state(4), torch.ones(4))
+        b, _ = model.step(to_tensors(other), model.initial_state(4), torch.ones(4))
+    assert not torch.allclose(a.value_ext, b.value_ext), "the screen must reach the outputs"
+
+
+def test_no_screen_model_ignores_screen_and_keeps_official1_layout() -> None:
+    m = build_official_policy(NO_SCREEN, SEED)
+    assert m.screen is None and not state_has_screen(m.state_dict())
+    assert m.fusion[0].in_features == 240
+
+
+def test_legacy_configs_without_use_screen_mean_false() -> None:
+    d = NO_SCREEN.to_json_dict()
+    for k in ("use_screen", "screen_conv_channels", "screen_conv_kernels", "screen_conv_strides", "screen_dim"):
+        d.pop(k)
+    assert OfficialModelConfig.from_json_dict(d).use_screen is False
+    dm, _ = ddagent()
+    assert dm.PolicyConfig.from_dict(d).use_screen is False
+    with pytest.raises(ValueError):
+        dm.PolicyConfig.from_dict(dict(d, use_screen=True))   # screen sizes required when on
+
+
+@pytest.mark.parametrize("seed_src,seed_dst", [(1, 2), (5, 5)])
+def test_init_from_official1_grows_screen_with_identical_outputs(seed_src: int, seed_dst: int) -> None:
+    src = build_official_policy(NO_SCREEN, seed_src).eval()
+    dst = build_official_policy(OfficialModelConfig(), seed_dst).eval()
+    screen_before = {k: v.clone() for k, v in dst.state_dict().items() if k.startswith("screen.")}
+    blob = {"trainer": {"model": src.state_dict()}, "model_config_json": json.dumps(NO_SCREEN.to_json_dict())}
+    rep = load_init_weights(dst, state_from_blob(blob))
+    assert rep["grown"] == ["fusion.0.weight"] and all(k.startswith("screen.") for k in rep["kept_init"])
+    for k, v in screen_before.items():   # the new encoder keeps its normal (non-zero) initialisation
+        assert torch.equal(dst.state_dict()[k], v)
+    assert dst.screen.out[0].weight.abs().sum() > 0
+    w = dst.fusion[0].weight
+    assert torch.count_nonzero(w[:, 240:]) == 0 and torch.equal(w[:, :240], src.fusion[0].weight)
+    seq = random_obs(np.random.default_rng(12), (9, 3))
+    (la, va, ha), (lb, vb, hb) = _outputs(src, seq), _outputs(dst, seq)
+    diff = max(float((x - y).abs().max()) for x, y in zip(la, lb))
+    assert diff < 1e-5, f"logits differ by {diff}"
+    assert torch.allclose(va, vb, atol=1e-5) and torch.allclose(ha, hb, atol=1e-5)
+
+
+def test_init_from_same_layout_is_exact_copy() -> None:
+    src = build_official_policy(OfficialModelConfig(), 1)
+    dst = build_official_policy(OfficialModelConfig(), 2)
+    rep = load_init_weights(dst, src.state_dict())
+    assert rep["grown"] == [] and rep["kept_init"] == []
+    assert all(torch.equal(dst.state_dict()[k], v) for k, v in src.state_dict().items())
+
+
+def test_init_from_refuses_unrelated_mismatch() -> None:
+    src = dict(build_official_policy(NO_SCREEN, 1).state_dict())
+    dst = build_official_policy(OfficialModelConfig(), 2)
+    bad = dict(src)
+    bad.pop("value_ext.bias")
+    with pytest.raises(ValueError):
+        load_init_weights(dst, bad)
+    with pytest.raises(ValueError):
+        load_init_weights(dst, dict(src, extra=torch.zeros(1)))
+    with pytest.raises(ValueError):   # a screen model cannot be loaded into a no-screen model
+        load_init_weights(build_official_policy(NO_SCREEN, 3), dst.state_dict())
+
+
+def test_export_of_official1_checkpoint_writes_use_screen_false(tmp_path: Path) -> None:
+    from agent.export_submission import main
+    m = build_official_policy(NO_SCREEN, 4)
+    d = NO_SCREEN.to_json_dict()
+    for k in ("use_screen", "screen_conv_channels", "screen_conv_kernels", "screen_conv_strides", "screen_dim"):
+        d.pop(k)   # as saved by an official-1 run
+    torch.save({"trainer": {"model": m.state_dict()}, "model_config_json": json.dumps(d)}, tmp_path / "old.pt")
+    assert main(["--checkpoint", str(tmp_path / "old.pt"), "--out", str(tmp_path / "w")]) == 0
+    conf = json.loads((tmp_path / "w" / "config.json").read_text(encoding="utf-8"))
+    assert conf["model"]["use_screen"] is False and conf["spec_version"] == S.SPEC_VERSION
