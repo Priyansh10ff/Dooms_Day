@@ -113,3 +113,10 @@ def test_switch_anchor_faces_the_switch_wall() -> None:
     d = Anchor("door", -2140.0, 464.0, face=180.0, door_center=(-2192.0, 464.0), door_dir=(-1.0, 0.0))
     _walk_standoff(d, {"trigger_center": [-2144.0, 464.0]})
     assert -2192.0 < d.x < -2144.0 - 22.0     # within the stand-off tolerance, the trigger is crossed
+
+
+def test_trigger_anchor_lies_beyond_the_trigger() -> None:
+    from teachers.navigator import TRIGGER_BEYOND, _trigger_anchor
+    a = _trigger_anchor({"door_center": [2480.0, -672.0], "trigger_center": [2624.0, -672.0]}, 24)
+    assert a.kind == "walk_trigger" and a.door_sector == 24
+    assert (a.x, a.y) == (2624.0 + TRIGGER_BEYOND, -672.0)

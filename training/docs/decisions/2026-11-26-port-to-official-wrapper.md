@@ -49,3 +49,14 @@ Observation v5 "USE failed" mark (needs sector info), decoy maps (decoys are wal
 ## Questions for the team
 1. Real submission deadline and how the repo URL is submitted.
 2. The rules say the repo must be created from this template: who creates the public repo, and when do we push?
+
+## Update from the organizers' revised Track 1 statement (rentry.co/uio6w6kn, read 16:40 by a side session)
+Contract, scoring, caps, hardware and timeouts match the template docs. New items:
+1. Deliverable: a 2-page Project Brief PDF (USP, neural architecture, spatial memory design, training/exploration pipeline).
+2. Judging funnel: automated top 10 -> desk review with live demo + technical Q&A -> top 2 to final live judging. Prepare a demo video (dashboard) and team Q&A notes.
+3. "Do not submit a Dockerfile": the template's Dockerfile must be removed before the final push (keep a local copy for validate.py --docker). Needs Priyansh's yes.
+4. Scripted if/else, A*, atan2 are now "discouraged" (we stay fully learned at evaluation; teachers are training-only). The agent may only use the given observations.
+5. Compute budget: about 40 ms per decision on average per map.
+6. Sourcing training maps is part of the challenge; any WAD or generator allowed.
+Deadline: not stated on the page.
+Added to step 7 (freeze): Project Brief PDF, demo video, Q&A notes, Dockerfile removal.

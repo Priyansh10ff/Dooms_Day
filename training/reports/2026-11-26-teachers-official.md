@@ -51,6 +51,37 @@ S3 12/15 (2 deaths, 1 timeout). Failures: switches behind other remote doors wer
 (the teacher stood at the closed door). Gate v2 (recursive switch legs) was stopped after 34 episodes
 (33 exits): one walk-over trigger sat on the far side of its door. That is fixed in v3 (walk_trigger anchors).
 
+### Gate v3: route teacher on batch 4 (16:52; 25 random batch-4 train maps per stage, 4200-tic cap, skill 3, no noise)
+Source: `reports/teachers_official/gate_route_b4/summary.json` (75 episodes, 290 s, 0 errors).
+
+| Stage | Exit | Deaths | Timeouts | Exit <= 2100 / 3150 / 4200 | Mean tics to exit | Damage taken (mean / episode) | Kills |
+|---|---|---|---|---|---|---|---|
+| S1 | 25/25 | 0 | 0 | 25 / 25 / 25 | 606 | 1.6 | 0 |
+| S2 | 25/25 | 0 | 0 | 25 / 25 / 25 | 1002 | 2.0 | 0 |
+| S3 | 21/25 | 4 | 0 | 17 / 20 / 21 | 1777 | 46.2 | 204 |
+
+Total 71/75 (95%). Every switch-door and walk-over door was opened (no timeout). The 4 S3 failures
+were deaths in combat (197014, 197035, 197037, 197049), not door problems. Damage on S1/S2 (no monsters)
+is floor damage, about 2 HP per episode: hazards are mostly avoided.
+Since the gate is >= 90%, off_v1_route_b4 will be collected once off_v1_route finishes (engine limit 3).
+
+## Datasets (BC format of official/BC_FORMAT.md; meta.json spec_version official-1; index.jsonl; every file checked with `official.bc_data.validate_episode`; only successful episodes saved)
+- `data/teacher/off_v1_route`: route teacher on all S2 and S3 train maps of batches 1-3 (570 maps x 4 episodes,
+  noise 0.1 bursts of 1-3 on every 2nd episode). Exits: S2 1200/1200; S3 976/1080 (104 deaths, 0 timeouts;
+  clean episodes 500/540). 2,176 episodes, 599,217 decisions, 148 MB; loads with `official.bc_data.load_dataset`.
+  Wall time 3,824 s on 2 engines.
+- `data/teacher/off_v1_route_b4`: route teacher on all 151 batch-4 train maps (S1 40, S2 50, S3 61) x 4 episodes,
+  same noise settings. Exits: S1 158/160 (2 timeouts), S2 200/200, S3 192/244 (42 deaths, 10 timeouts;
+  clean episodes 100/122). 550 episodes, 180,088 decisions, 44 MB; loads with `load_dataset`. 1,180 s on 2 engines.
+- `data/teacher/off_v1_explore`: exploration teacher on all S0 (260) and S1 (300) train maps of batches 1-3
+  plus 100 random S2 maps, 1 episode per map, noise 0.1 bursts on every episode. Exits: S0 260/260,
+  S1 293/300 (7 timeouts), S2 85/100 (15 timeouts). 638 episodes, 217,348 decisions, 51 MB; loads with
+  `load_dataset`. 3,775 s on 1 engine. Batch-4 maps were left out (this teacher has no remote-door handling).
+- Filtering: failed episodes are never saved, so maps the teacher cannot finish within 4,200 tics
+  are absent from that episode. Every index row carries `tic`; to train on a 2,100 cap only, filter rows with `tic <= 2100`.
+
+Total: 3,364 episodes, 996,653 decisions, 243 MB, collected 16:12-17:38 with at most 3 engines and >= 2.5 GiB free.
+
 ## Built (training-only, under training/teachers/)
 - `teachers/official_drive.py`: route teacher (`OfficialRouteTeacher`) and exploration teacher
   (`OfficialExploreTeacher`) driving `doom_env.DoomEnv` with the six spec heads of
@@ -70,7 +101,7 @@ S3 12/15 (2 deaths, 1 timeout). Failures: switches behind other remote doors wer
   `maps.loader.resolve`; one `make_env(wad, "MAP01")` per episode; noise bursts as before;
   per-episode npz with the spec observation arrays + action / executed_action / goal_mode;
   memory guard: waits for >= 2.5 GiB free, gives up after 10 minutes).
-- `tests/test_teachers_official.py` (6 tests) + isolation tests: 10 passed.
+- `tests/test_teachers_official.py` (8 tests: turn model, turn bins, keys, entity matching, override, switch / walk / trigger anchors); all teacher tests: see the end.
 
 ## Earlier blocker (resolved 16:03)
 Free RAM was 1.1-1.9 GiB from 15:45 to 16:00; VS Code and Chrome were closed, 5.4 GiB free after.
@@ -82,3 +113,6 @@ Gate (no save, 4200-tic cap; `exit_within_cap` gives 2100 / 3150 / 4200 counts):
 Datasets:
     python -m teachers.collect_official --teacher route --stages S2 S3 --noise 0.1 --clean-every 2 --workers 4 --out data/teacher/off_v1_route
     python -m teachers.collect_official --teacher explore --stages S0 S1 S2 --noise 0.1 --clean-every 2 --workers 4 --out data/teacher/off_v1_explore
+
+## Tests
+`python -m pytest -q tests/test_teachers_*.py`: 154 passed, 1 skipped (the existing skip).
