@@ -327,9 +327,9 @@
   "doors_on_route": 2,
   "hazard_cells_on_route": 0,
   "reachable": true,
-  "route_tics_est": 465.8,
+  "route_tics_est": 509.6,
   "route_units_est": 3297.3,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 197042,
  "split": "train",
@@ -553,7 +553,51 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 90.0,
+     "health_before": 100.0,
+     "special": 7
+    }
+   ],
+   "locked_with_key_ceil": 48.0,
+   "locked_without_key": {
+    "ceil_after": 0.0,
+    "ceil_before": 0.0,
+    "message": "Red key needed for this door."
+   },
+   "objects": {
+    "Clip": 2,
+    "DoomImp": 5,
+    "DoomPlayer": 1,
+    "GreenArmor": 2,
+    "Medikit": 2,
+    "RedSkull": 1,
+    "Shell": 2,
+    "Shotgun": 2,
+    "ShotgunGuy": 3,
+    "Stimpack": 1,
+    "Zombieman": 5
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 96.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 17,
+     "kind": "walk_doors"
+    }
+   ],
+   "spawn": [
+    144.0,
+    144.0
+   ]
+  },
   "static_problems": []
  }
 }

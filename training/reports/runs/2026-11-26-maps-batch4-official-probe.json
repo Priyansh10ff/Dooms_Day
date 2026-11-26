@@ -605,3 +605,1220 @@
     2.4580087661743164,
     4.115968704223633,
     5.234306812286377,
+    5.9886393547058105,
+    6.497437953948975,
+    6.840630054473877,
+    7.072125434875488,
+    7.228271484375,
+    7.33360481262207,
+    7.404635906219482,
+    7.452549457550049,
+    7.484868049621582
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S2-train-194009.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 12,
+    "tag": 1,
+    "face_err_deg": -0.7031250630279828,
+    "ray0_closed": [
+     2,
+     48.20029830932617
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.20029830932617
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 68.0,
+    "ray0_after_trigger": [
+     1,
+     368.0277099609375
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 18,
+    "tag": 2,
+    "face_err_deg": -0.7031250630279828,
+    "ray0_closed": [
+     2,
+     48.00361633300781
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.00361633300781
+    ],
+    "ceil_closed": 32.0,
+    "ceil_after_use_on_door": 32.0,
+    "ceil_after_trigger": 156.0,
+    "ray0_after_trigger": [
+     1,
+     496.037353515625
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 22,
+    "tag": 3,
+    "face_err_deg": -1.7578125213640305,
+    "ray0_closed": [
+     2,
+     48.02259826660156
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.02259826660156
+    ],
+    "ceil_closed": 32.0,
+    "ceil_after_use_on_door": 32.0,
+    "ceil_after_trigger": 100.0,
+    "ray0_after_trigger": [
+     1,
+     368.1732482910156
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 90.0,
+    "health_after_64_tics": 70.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484866142272949,
+  "walk_test": {
+   "room_len_units": 512,
+   "tics": 48,
+   "units_moved": 320.14969517081926,
+   "vel_trace": [
+    2.458008050918579,
+    4.115967750549316,
+    5.234305381774902,
+    5.988637447357178,
+    6.497436046600342,
+    6.840628147125244,
+    7.0721235275268555,
+    7.228269577026367,
+    7.3336029052734375,
+    7.40463399887085,
+    7.452547550201416,
+    7.484866142272949
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S2-train-194021.wad",
+  "doors": [
+   {
+    "kind": "walk_doors",
+    "door_sector": 12,
+    "tag": 1,
+    "face_err_deg": -1.0546875212003215,
+    "ray0_closed": [
+     2,
+     16.13231086730957
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     16.13231086730957
+    ],
+    "ceil_closed": -16.0,
+    "ceil_after_use_on_door": -16.0,
+    "ceil_after_trigger": 76.0,
+    "ray0_after_trigger": [
+     1,
+     496.08404541015625
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 90.0,
+    "health_after_64_tics": 70.0
+   },
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484684467315674,
+  "walk_test": {
+   "room_len_units": 512,
+   "tics": 48,
+   "units_moved": 320.14163727751895,
+   "vel_trace": [
+    2.4579367637634277,
+    4.115872383117676,
+    5.234165191650391,
+    5.988474369049072,
+    6.4972734451293945,
+    6.840471267700195,
+    7.071956157684326,
+    7.228095054626465,
+    7.333398342132568,
+    7.404440402984619,
+    7.452361106872559,
+    7.484684467315674
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S2-train-194033.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 20,
+    "tag": 1,
+    "face_err_deg": -2.109375021445885,
+    "ray0_closed": [
+     2,
+     46.65217208862305
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     46.65217208862305
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 124.0,
+    "ray0_after_trigger": [
+     1,
+     336.22784423828125
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484620094299316,
+  "walk_test": {
+   "room_len_units": 512,
+   "tics": 48,
+   "units_moved": 320.1385421704437,
+   "vel_trace": [
+    2.457923173904419,
+    4.115838050842285,
+    5.234131813049316,
+    5.988428115844727,
+    6.497213840484619,
+    6.840394496917725,
+    7.071870803833008,
+    7.228020668029785,
+    7.333326816558838,
+    7.404360771179199,
+    7.452287197113037,
+    7.484620094299316
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S2-train-194045.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 7,
+    "tag": 1,
+    "face_err_deg": -2.81250006351911,
+    "ray0_closed": [
+     2,
+     48.087493896484375
+    ],
+    "stand_tries": 2,
+    "ray0_after_use_on_door": [
+     2,
+     48.09278106689453
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 92.0,
+    "ray0_after_trigger": [
+     1,
+     368.4438171386719
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 9,
+    "tag": 2,
+    "face_err_deg": -2.4609375005729817,
+    "ray0_closed": [
+     2,
+     48.0443115234375
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.0443115234375
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 128.0,
+    "ray0_after_trigger": [
+     1,
+     272.2510986328125
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 11,
+    "tag": 3,
+    "face_err_deg": -2.109375021445885,
+    "ray0_closed": [
+     2,
+     48.03254699707031
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.03254699707031
+    ],
+    "ceil_closed": 24.0,
+    "ceil_after_use_on_door": 24.0,
+    "ceil_after_trigger": 100.0,
+    "ray0_after_trigger": [
+     1,
+     368.2495422363281
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484620094299316,
+  "walk_test": {
+   "room_len_units": 480,
+   "tics": 48,
+   "units_moved": 320.1385421704437,
+   "vel_trace": [
+    2.457923173904419,
+    4.115838050842285,
+    5.234131813049316,
+    5.988428115844727,
+    6.497213840484619,
+    6.840394496917725,
+    7.071870803833008,
+    7.228020668029785,
+    7.333326816558838,
+    7.404360771179199,
+    7.452287197113037,
+    7.484620094299316
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S3-train-197007.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 21,
+    "tag": 3,
+    "face_err_deg": 2.1093749166720954,
+    "ray0_closed": [
+     2,
+     45.55494689941406
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     45.55494689941406
+    ],
+    "ceil_closed": 40.0,
+    "ceil_after_use_on_door": 40.0,
+    "ceil_after_trigger": 108.0,
+    "ray0_after_trigger": [
+     1,
+     432.2929382324219
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 11,
+    "tag": 1,
+    "face_err_deg": 2.4609374796182237,
+    "ray0_closed": [
+     2,
+     48.0443115234375
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.0443115234375
+    ],
+    "ceil_closed": 8.0,
+    "ceil_after_use_on_door": 8.0,
+    "ceil_after_trigger": 104.0,
+    "ray0_after_trigger": [
+     1,
+     432.3988037109375
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 18,
+    "tag": 2,
+    "face_err_deg": 2.1093749166720954,
+    "ray0_closed": [
+     2,
+     48.03254699707031
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.03254699707031
+    ],
+    "ceil_closed": 56.0,
+    "ceil_after_use_on_door": 56.0,
+    "ceil_after_trigger": 148.0,
+    "ray0_after_trigger": [
+     1,
+     400.271240234375
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 100.0,
+    "health_after_64_tics": 80.0
+   },
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484642028808594,
+  "walk_test": {
+   "room_len_units": 448,
+   "tics": 48,
+   "units_moved": 320.14016682683615,
+   "vel_trace": [
+    2.4579319953918457,
+    4.1158528327941895,
+    5.234155654907227,
+    5.988457202911377,
+    6.497255325317383,
+    6.840439796447754,
+    7.0719075202941895,
+    7.228051662445068,
+    7.333354949951172,
+    7.404386520385742,
+    7.452310562133789,
+    7.484642028808594
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S3-train-197019.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 13,
+    "tag": 1,
+    "face_err_deg": -0.703125000163709,
+    "ray0_closed": [
+     2,
+     48.008514404296875
+    ],
+    "stand_tries": 2,
+    "ray0_after_use_on_door": [
+     2,
+     48.00944519042969
+    ],
+    "ceil_closed": 24.0,
+    "ceil_after_use_on_door": 24.0,
+    "ceil_after_trigger": 92.0,
+    "ray0_after_trigger": [
+     1,
+     945.1384887695312
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 16,
+    "tag": 2,
+    "face_err_deg": -2.4609375215277396,
+    "ray0_closed": [
+     2,
+     48.0443115234375
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.0443115234375
+    ],
+    "ceil_closed": 24.0,
+    "ceil_after_use_on_door": 24.0,
+    "ceil_after_trigger": 152.0,
+    "ray0_after_trigger": [
+     1,
+     528.4874267578125
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 19,
+    "tag": 3,
+    "face_err_deg": -2.4609375215277396,
+    "ray0_closed": [
+     2,
+     48.0443115234375
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.0443115234375
+    ],
+    "ceil_closed": 48.0,
+    "ceil_after_use_on_door": 48.0,
+    "ceil_after_trigger": 140.0,
+    "ray0_after_trigger": [
+     1,
+     688.6351318359375
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 100.0,
+    "health_after_64_tics": 80.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484868049621582,
+  "walk_test": {
+   "room_len_units": 512,
+   "tics": 48,
+   "units_moved": 320.14977185040146,
+   "vel_trace": [
+    2.4580087661743164,
+    4.115968704223633,
+    5.234306812286377,
+    5.9886393547058105,
+    6.497437953948975,
+    6.840630054473877,
+    7.072125434875488,
+    7.228271484375,
+    7.33360481262207,
+    7.404635906219482,
+    7.452549457550049,
+    7.484868049621582
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S3-train-197031.wad",
+  "doors": [
+   {
+    "kind": "walk_doors",
+    "door_sector": 17,
+    "tag": 1,
+    "face_err_deg": 0.3515624791270966,
+    "ray0_closed": [
+     2,
+     48.00090408325195
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.00090408325195
+    ],
+    "ceil_closed": -24.0,
+    "ceil_after_use_on_door": -24.0,
+    "ceil_after_trigger": 52.0,
+    "ray0_after_trigger": [
+     1,
+     400.0075378417969
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 27,
+    "tag": 2,
+    "face_err_deg": 0.3515624791270966,
+    "ray0_closed": [
+     2,
+     48.00090408325195
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.00090408325195
+    ],
+    "ceil_closed": 8.0,
+    "ceil_after_use_on_door": 8.0,
+    "ceil_after_trigger": 100.0,
+    "ray0_after_trigger": [
+     1,
+     688.6351318359375
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.4850311279296875,
+  "walk_test": {
+   "room_len_units": 480,
+   "tics": 48,
+   "units_moved": 320.15623474121094,
+   "vel_trace": [
+    2.45806884765625,
+    4.116058349609375,
+    5.2343902587890625,
+    5.988739013671875,
+    6.49755859375,
+    6.8407745361328125,
+    7.072265625,
+    7.228424072265625,
+    7.3337554931640625,
+    7.40478515625,
+    7.4527130126953125,
+    7.4850311279296875
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S3-train-197043.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 19,
+    "tag": 2,
+    "face_err_deg": 3.164062479781933,
+    "ray0_closed": [
+     2,
+     16.153974533081055
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     16.153974533081055
+    ],
+    "ceil_closed": 16.0,
+    "ceil_after_use_on_door": 16.0,
+    "ceil_after_trigger": 84.0,
+    "ray0_after_trigger": [
+     1,
+     657.0015258789062
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 28,
+    "tag": 3,
+    "face_err_deg": 3.5156249589090294,
+    "ray0_closed": [
+     2,
+     48.09049987792969
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.09049987792969
+    ],
+    "ceil_closed": 24.0,
+    "ceil_after_use_on_door": 24.0,
+    "ceil_after_trigger": 132.0,
+    "ray0_after_trigger": [
+     1,
+     432.81451416015625
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 29,
+    "tag": 4,
+    "face_err_deg": 3.164062479781933,
+    "ray0_closed": [
+     2,
+     48.07328414916992
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.07328414916992
+    ],
+    "ceil_closed": 40.0,
+    "ceil_after_use_on_door": 40.0,
+    "ceil_after_trigger": 116.0,
+    "ray0_after_trigger": [
+     1,
+     400.6106872558594
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 16,
+    "tag": 1,
+    "face_err_deg": 2.8124999168358045,
+    "ray0_closed": [
+     2,
+     48.05788803100586
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.05788803100586
+    ],
+    "ceil_closed": 40.0,
+    "ceil_after_use_on_door": 40.0,
+    "ceil_after_trigger": 136.0,
+    "ray0_after_trigger": [
+     5,
+     240.12843322753906
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 100.0,
+    "health_after_64_tics": 80.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484548568725586,
+  "walk_test": {
+   "room_len_units": 512,
+   "tics": 48,
+   "units_moved": 320.13597468295643,
+   "vel_trace": [
+    2.457909107208252,
+    4.115789890289307,
+    5.234069347381592,
+    5.988376140594482,
+    6.497170448303223,
+    6.840329647064209,
+    7.071812152862549,
+    7.227957248687744,
+    7.333277225494385,
+    7.404320240020752,
+    7.452228546142578,
+    7.484548568725586
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/train\\S3-train-197055.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 7,
+    "tag": 1,
+    "face_err_deg": -3.515625063682819,
+    "ray0_closed": [
+     2,
+     48.09049987792969
+    ],
+    "stand_tries": 2,
+    "ray0_after_use_on_door": [
+     2,
+     48.09049987792969
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 68.0,
+    "ray0_after_trigger": [
+     3,
+     657.23681640625
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 15,
+    "tag": 2,
+    "face_err_deg": -3.1640625007366907,
+    "ray0_closed": [
+     2,
+     48.07328414916992
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.07328414916992
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 108.0,
+    "ray0_after_trigger": [
+     1,
+     689.0504150390625
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 100.0,
+    "health_after_64_tics": 80.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484558582305908,
+  "walk_test": {
+   "room_len_units": 448,
+   "tics": 48,
+   "units_moved": 320.1365739154776,
+   "vel_trace": [
+    2.4579062461853027,
+    4.115811824798584,
+    5.234091281890869,
+    5.988383769989014,
+    6.497169494628906,
+    6.840343475341797,
+    7.071820259094238,
+    7.227957248687744,
+    7.333281517028809,
+    7.404343128204346,
+    7.452252388000488,
+    7.484558582305908
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/val2\\S1-val2-651001.wad",
+  "doors": [
+   {
+    "kind": "walk_doors",
+    "door_sector": 9,
+    "tag": 1,
+    "face_err_deg": -0.3515625000818545,
+    "ray0_closed": [
+     2,
+     48.00090408325195
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.00090408325195
+    ],
+    "ceil_closed": 8.0,
+    "ceil_after_use_on_door": 8.0,
+    "ceil_after_trigger": 104.0,
+    "ray0_after_trigger": [
+     1,
+     432.00811767578125
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 5,
+    "damage_pct": 10,
+    "health_before": 100.0,
+    "health_after_64_tics": 80.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484866142272949,
+  "walk_test": {
+   "room_len_units": 480,
+   "tics": 48,
+   "units_moved": 320.14969517081926,
+   "vel_trace": [
+    2.458008050918579,
+    4.115967750549316,
+    5.234305381774902,
+    5.988637447357178,
+    6.497436046600342,
+    6.840628147125244,
+    7.0721235275268555,
+    7.228269577026367,
+    7.3336029052734375,
+    7.40463399887085,
+    7.452547550201416,
+    7.484866142272949
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/val2\\S1-val2-651005.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 20,
+    "tag": 2,
+    "face_err_deg": -2.812500021609594,
+    "ray0_closed": [
+     2,
+     48.0196647644043
+    ],
+    "stand_tries": 2,
+    "ray0_after_use_on_door": [
+     2,
+     48.01283645629883
+    ],
+    "ceil_closed": -24.0,
+    "ceil_after_use_on_door": -24.0,
+    "ceil_after_trigger": 68.0,
+    "ray0_after_trigger": [
+     1,
+     528.6367797851562
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 11,
+    "tag": 1,
+    "face_err_deg": -3.1640625007366907,
+    "ray0_closed": [
+     2,
+     48.07328414916992
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.07328414916992
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 96.0,
+    "ray0_after_trigger": [
+     2,
+     753.1481323242188
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484558582305908,
+  "walk_test": {
+   "room_len_units": 512,
+   "tics": 48,
+   "units_moved": 320.1365739154776,
+   "vel_trace": [
+    2.4579062461853027,
+    4.115811824798584,
+    5.234091281890869,
+    5.988383769989014,
+    6.497169494628906,
+    6.840343475341797,
+    7.071820259094238,
+    7.227957248687744,
+    7.333281517028809,
+    7.404343128204346,
+    7.452252388000488,
+    7.484558582305908
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/val2\\S2-val2-652004.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 12,
+    "tag": 1,
+    "face_err_deg": -0.35156252103661245,
+    "ray0_closed": [
+     2,
+     16.129865646362305
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     16.129865646362305
+    ],
+    "ceil_closed": 8.0,
+    "ceil_after_use_on_door": 8.0,
+    "ceil_after_trigger": 76.0,
+    "ray0_after_trigger": [
+     1,
+     496.00933837890625
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 21,
+    "tag": 3,
+    "face_err_deg": -0.703125000163709,
+    "ray0_closed": [
+     2,
+     48.00361633300781
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.00361633300781
+    ],
+    "ceil_closed": 8.0,
+    "ceil_after_use_on_door": 8.0,
+    "ceil_after_trigger": 136.0,
+    "ray0_after_trigger": [
+     1,
+     336.40521240234375
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 22,
+    "tag": 4,
+    "face_err_deg": -2.812500000654836,
+    "ray0_closed": [
+     2,
+     48.05788803100586
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.05788803100586
+    ],
+    "ceil_closed": -8.0,
+    "ceil_after_use_on_door": -8.0,
+    "ceil_after_trigger": 116.0,
+    "ray0_after_trigger": [
+     1,
+     432.52099609375
+    ],
+    "ok": true
+   },
+   {
+    "kind": "switch_doors",
+    "door_sector": 25,
+    "tag": 5,
+    "face_err_deg": -2.812500000654836,
+    "ray0_closed": [
+     2,
+     48.05788803100586
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.05788803100586
+    ],
+    "ceil_closed": -32.0,
+    "ceil_after_use_on_door": -32.0,
+    "ceil_after_trigger": 84.0,
+    "ray0_after_trigger": [
+     1,
+     560.6753540039062
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 18,
+    "tag": 2,
+    "face_err_deg": -2.4609375215277396,
+    "ray0_closed": [
+     2,
+     48.0443115234375
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.0443115234375
+    ],
+    "ceil_closed": -32.0,
+    "ceil_after_use_on_door": -32.0,
+    "ceil_after_trigger": 64.0,
+    "ray0_after_trigger": [
+     1,
+     624.5760498046875
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484868049621582,
+  "walk_test": {
+   "room_len_units": 480,
+   "tics": 48,
+   "units_moved": 320.14977185040146,
+   "vel_trace": [
+    2.4580087661743164,
+    4.115968704223633,
+    5.234306812286377,
+    5.9886393547058105,
+    6.497437953948975,
+    6.840630054473877,
+    7.072125434875488,
+    7.228271484375,
+    7.33360481262207,
+    7.404635906219482,
+    7.452549457550049,
+    7.484868049621582
+   ]
+  },
+  "ok": true
+ },
+ {
+  "wad": "maps/val2\\S3-val2-653003.wad",
+  "doors": [
+   {
+    "kind": "switch_doors",
+    "door_sector": 17,
+    "tag": 2,
+    "face_err_deg": 0.3515624791270966,
+    "ray0_closed": [
+     2,
+     16.129865646362305
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     16.129865646362305
+    ],
+    "ceil_closed": 16.0,
+    "ceil_after_use_on_door": 16.0,
+    "ceil_after_trigger": 92.0,
+    "ray0_after_trigger": [
+     1,
+     336.0063171386719
+    ],
+    "ok": true
+   },
+   {
+    "kind": "walk_doors",
+    "door_sector": 9,
+    "tag": 1,
+    "face_err_deg": 0.3515624791270966,
+    "ray0_closed": [
+     2,
+     48.00090408325195
+    ],
+    "stand_tries": 1,
+    "ray0_after_use_on_door": [
+     2,
+     48.00090408325195
+    ],
+    "ceil_closed": 0.0,
+    "ceil_after_use_on_door": 0.0,
+    "ceil_after_trigger": 96.0,
+    "ray0_after_trigger": [
+     1,
+     528.0099487304688
+    ],
+    "ok": true
+   }
+  ],
+  "hazards": [
+   {
+    "special": 7,
+    "damage_pct": 5,
+    "health_before": 100.0,
+    "health_after_64_tics": 90.0
+   }
+  ],
+  "problems": [],
+  "walk_vel_forward_max": 7.484830379486084,
+  "walk_test": {
+   "room_len_units": 480,
+   "tics": 48,
+   "units_moved": 320.14825944597976,
+   "vel_trace": [
+    2.457996368408203,
+    4.115947723388672,
+    5.234280109405518,
+    5.9886088371276855,
+    6.497405052185059,
+    6.840595245361328,
+    7.072089672088623,
+    7.228234767913818,
+    7.333568096160889,
+    7.404598712921143,
+    7.452511787414551,
+    7.484830379486084
+   ]
+  },
+  "ok": true
+ }
+]

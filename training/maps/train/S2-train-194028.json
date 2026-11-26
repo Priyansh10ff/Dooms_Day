@@ -498,9 +498,9 @@
   "doors_on_route": 5,
   "hazard_cells_on_route": 1,
   "reachable": true,
-  "route_tics_est": 771.8,
+  "route_tics_est": 837.8,
   "route_units_est": 4971.4,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 194028,
  "split": "train",
@@ -548,7 +548,72 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 80.0,
+     "health_before": 100.0,
+     "special": 5
+    }
+   ],
+   "locked_with_key_ceil": 56.0,
+   "locked_without_key": {
+    "ceil_after": 8.0,
+    "ceil_before": 8.0,
+    "message": "Yellow key needed for this door."
+   },
+   "objects": {
+    "DoomPlayer": 1,
+    "HealthBonus": 1,
+    "Shotgun": 1,
+    "YellowCard": 1
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 68.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 17,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 92.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 34,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 92.0,
+     "ceil_after_use_on_door": 24.0,
+     "ceil_closed": 24.0,
+     "door_sector": 22,
+     "kind": "walk_doors"
+    },
+    {
+     "ceil_after_trigger": 124.0,
+     "ceil_after_use_on_door": 32.0,
+     "ceil_closed": 32.0,
+     "door_sector": 29,
+     "kind": "walk_doors"
+    },
+    {
+     "ceil_after_trigger": 128.0,
+     "ceil_after_use_on_door": 32.0,
+     "ceil_closed": 32.0,
+     "door_sector": 32,
+     "kind": "walk_doors"
+    }
+   ],
+   "spawn": [
+    208.0,
+    80.0
+   ]
+  },
   "static_problems": []
  }
 }

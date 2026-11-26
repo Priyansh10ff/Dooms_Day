@@ -361,9 +361,9 @@
   "doors_on_route": 4,
   "hazard_cells_on_route": 0,
   "reachable": true,
-  "route_tics_est": 749.4,
+  "route_tics_est": 816.9,
   "route_units_est": 5076.4,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 194034,
  "split": "train",
@@ -395,7 +395,42 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 90.0,
+     "health_before": 100.0,
+     "special": 7
+    }
+   ],
+   "locked_with_key_ceil": 48.0,
+   "locked_without_key": {
+    "ceil_after": 0.0,
+    "ceil_before": 0.0,
+    "message": "Blue key needed for this door."
+   },
+   "objects": {
+    "BlueCard": 1,
+    "DoomPlayer": 1
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 112.0,
+     "ceil_after_use_on_door": -8.0,
+     "ceil_closed": -8.0,
+     "door_sector": 17,
+     "kind": "switch_doors"
+    }
+   ],
+   "spawn": [
+    48.0,
+    176.0
+   ]
+  },
   "static_problems": []
  }
 }

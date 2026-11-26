@@ -496,9 +496,9 @@
   "doors_on_route": 5,
   "hazard_cells_on_route": 0,
   "reachable": true,
-  "route_tics_est": 575.9,
+  "route_tics_est": 620.2,
   "route_units_est": 3339.4,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 191006,
  "split": "train",
@@ -538,7 +538,86 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 80.0,
+     "health_before": 100.0,
+     "special": 5
+    }
+   ],
+   "objects": {
+    "DoomPlayer": 1,
+    "Shotgun": 1,
+    "Stimpack": 1
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 68.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 11,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 116.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 13,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 116.0,
+     "ceil_after_use_on_door": 32.0,
+     "ceil_closed": 32.0,
+     "door_sector": 19,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 92.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 29,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 120.0,
+     "ceil_after_use_on_door": 24.0,
+     "ceil_closed": 24.0,
+     "door_sector": 15,
+     "kind": "walk_doors"
+    },
+    {
+     "ceil_after_trigger": 120.0,
+     "ceil_after_use_on_door": 24.0,
+     "ceil_closed": 24.0,
+     "door_sector": 22,
+     "kind": "walk_doors"
+    },
+    {
+     "ceil_after_trigger": 96.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 25,
+     "kind": "walk_doors"
+    },
+    {
+     "ceil_after_trigger": 104.0,
+     "ceil_after_use_on_door": 8.0,
+     "ceil_closed": 8.0,
+     "door_sector": 28,
+     "kind": "walk_doors"
+    }
+   ],
+   "spawn": [
+    144.0,
+    208.0
+   ]
+  },
   "static_problems": []
  }
 }

@@ -361,9 +361,9 @@
   "doors_on_route": 6,
   "hazard_cells_on_route": 0,
   "reachable": true,
-  "route_tics_est": 762.8,
+  "route_tics_est": 824.0,
   "route_units_est": 4605.2,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 197047,
  "split": "train",
@@ -579,7 +579,57 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 54.0,
+     "health_before": 100.0,
+     "special": 7
+    },
+    {
+     "health_after_64_tics": 77.0,
+     "health_before": 100.0,
+     "special": 5
+    }
+   ],
+   "locked_with_key_ceil": 48.0,
+   "locked_without_key": {
+    "ceil_after": 0.0,
+    "ceil_before": 0.0,
+    "message": "Yellow key needed for this door."
+   },
+   "objects": {
+    "Demon": 4,
+    "DoomImp": 4,
+    "DoomPlayer": 1,
+    "GreenArmor": 1,
+    "HealthBonus": 1,
+    "Medikit": 1,
+    "Shell": 3,
+    "Shotgun": 2,
+    "ShotgunGuy": 1,
+    "Stimpack": 1,
+    "YellowCard": 1,
+    "Zombieman": 5
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 104.0,
+     "ceil_after_use_on_door": 8.0,
+     "ceil_closed": 8.0,
+     "door_sector": 23,
+     "kind": "walk_doors"
+    }
+   ],
+   "spawn": [
+    112.0,
+    176.0
+   ]
+  },
   "static_problems": []
  }
 }

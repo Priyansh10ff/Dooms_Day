@@ -206,7 +206,7 @@ def run_episode(job: OffJob, cfg: OffConfig, static_cache: dict) -> tuple[dict, 
     arrays["done"] = done
     lab = arrays["action"]
     summ = {"episode": job.episode, "map_id": job.map_id, "stage": job.stage, "seed": job.seed,
-            "noise": job.noise, "teacher": cfg.teacher, "length": T, "tic": int(ps["tic"]),
+            "noise": job.noise, "teacher": cfg.teacher, "length": T, "tic": T * 4,
             "success": bool(ps["exit_reached"]), "dead": bool(ps["dead"]),
             "timeout": bool(ps["timeout"]) and not ps["exit_reached"], "noisy_decisions": noisy,
             "kills": int(ps["kills"]), "damage_taken": float(ps["damage_taken"]),
@@ -260,6 +260,8 @@ def _worker(wid: int, jobs, cfg: OffConfig, results, stop) -> None:
                 continue
             summ["saved"] = False
             if cfg.save and (summ["success"] or cfg.keep_failures):
+                from official.bc_data import validate_episode
+                validate_episode(arrays, f"{job.map_id} ep {job.episode}")
                 fname = f"ep_{job.episode:06d}.npz"
                 np.savez_compressed(os.path.join(cfg.out, fname), **arrays)
                 summ["file"], summ["saved"] = fname, True
@@ -289,6 +291,12 @@ def collect(cfg: OffConfig) -> dict:
         raise ValueError(f"--workers must be 1..{MAX_WORKERS}")
     if cfg.out:
         os.makedirs(cfg.out, exist_ok=True)
+        if cfg.save:
+            from official import spec
+            with open(os.path.join(cfg.out, "meta.json"), "w", encoding="utf-8") as f:
+                json.dump({"spec_version": spec.SPEC_VERSION, "teacher": cfg.teacher,
+                           "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+                           "source": "teachers.collect_official", "config": asdict(cfg)}, f, indent=1)
     jobs = make_jobs(cfg)
     ctx = mp.get_context("spawn")
     jq, results, stop = ctx.Queue(), ctx.Queue(), ctx.Event()
@@ -331,8 +339,11 @@ def collect(cfg: OffConfig) -> dict:
         with open(os.path.join(cfg.out, "index.jsonl"), "w", encoding="utf-8") as f:
             for e in eps:
                 if e.get("saved"):
-                    f.write(json.dumps({k: e[k] for k in ("file", "map_id", "stage", "length", "tic",
-                                                          "success", "seed", "noise", "teacher")}) + "\n")
+                    row = {k: e[k] for k in ("file", "map_id", "stage", "length", "tic",
+                                             "success", "seed", "noise", "teacher")}
+                    row.update(wad=os.path.basename(train_wad(e["map_id"])), lump=MAP_LUMP,
+                               episode_ticks=cfg.episode_ticks)
+                    f.write(json.dumps(row) + "\n")
     summary = {"config": asdict(cfg), "jobs": len(jobs), "episodes": len(eps),
                "wall_s": round(time.time() - t0, 1), "errors": errors, "by_stage": stats(eps),
                "by_stage_clean": stats([e for e in eps if e["noise"] == 0]),

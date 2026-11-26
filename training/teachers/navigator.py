@@ -31,6 +31,8 @@ VOID = -1
 INF = math.inf
 SQRT2 = math.sqrt(2.0)
 EXIT_SWITCH_SPECIAL = 11
+WALK_STANDOFF = 2.0           # walk-over door stand-off, units in front of the door face
+DOOR_SWITCH_SPECIAL = 103     # S1 open-stay door switch (maps/themes.py, batch 4)
 PLAYER_THING = 1
 
 
@@ -58,6 +60,9 @@ class Anchor:
     pass_x: float | None = None
     pass_y: float | None = None
     key_color: str | None = None
+    remote: str | None = None              # door opened by a "switch" or a "walk" line (batch 4)
+    switch_seg: tuple[float, float, float, float] | None = None   # door_switch: its line
+    door_index: int = 0                    # door_switch: path index of its door (planning)
     dist: np.ndarray | None = field(default=None, repr=False)  # cost-to-go to this anchor per cell
 
 
@@ -102,7 +107,7 @@ class Route:
 
 
 # ------------------------------------------------------------------ grid
-def build_grid(m: dict, cell: int) -> Grid:
+def build_grid(m: dict, cell: int, extra_doors: tuple[int, ...] = ()) -> Grid:
     """Sector id per lattice cell (scanline version of maps.qa.validate.sector_at)."""
     verts = m["vertices"]
     xs = [v[0] for v in verts]
@@ -138,6 +143,7 @@ def build_grid(m: dict, cell: int) -> Grid:
             sector[c, r] = VOID if s == NO_SIDE else sides[s].sector
     door_secs = {sides[ld.back].sector for ld in m["linedefs"]
                  if ld.back != NO_SIDE and ld.special in DOOR_SPECIALS}
+    door_secs |= set(int(d) for d in extra_doors)       # remote-opened doors (batch 4)
     door_of = np.where(np.isin(sector, list(door_secs)), sector, VOID) if door_secs else \
         np.full_like(sector, VOID)
     return Grid(i0, j0, sector, door_of.astype(np.int64), cell)
@@ -253,6 +259,30 @@ def _door_anchor(grid: Grid, m: dict, door_sector: int, before: tuple[int, int],
                   pass_x=cx + d[0] * (half + cfg.door_pass), pass_y=cy + d[1] * (half + cfg.door_pass))
 
 
+def _switch_anchor(f: dict, door_sector: int, cfg: NavConfig) -> Anchor:
+    """Stand-off point in front of the switch that opens `door_sector` (sidecar
+    features.switch_doors: switch_line on a room wall, switch_side = wall side N/S/E/W)."""
+    x1, y1, x2, y2 = (float(v) for v in f["switch_line"])
+    mx, my = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+    # the switch is on the room's `side` wall; the room interior is the opposite way
+    inward = {"N": (0.0, -1.0), "S": (0.0, 1.0), "E": (-1.0, 0.0), "W": (1.0, 0.0)}[f["switch_side"]]
+    ax, ay = mx + inward[0] * cfg.switch_standoff, my + inward[1] * cfg.switch_standoff
+    face = math.degrees(math.atan2(-inward[1], -inward[0])) % 360.0
+    return Anchor("door_switch", ax, ay, face=face, door_sector=door_sector,
+                  switch_seg=(x1, y1, x2, y2))
+
+
+def _walk_standoff(da: Anchor, f: dict) -> None:
+    """Walk-over door: put the stand-off between the trigger line and the door, so
+    reaching it crosses the trigger (when approached from the trigger's side)."""
+    cx, cy = da.door_center
+    tx, ty = (float(v) for v in f["trigger_center"])
+    dx, dy = da.door_dir
+    if (tx - cx) * dx + (ty - cy) * dy < 0:            # trigger on the approach side
+        off = 16.0 + WALK_STANDOFF       # door half-cell + margin: the trigger is farther out
+        da.x, da.y = cx - dx * off, cy - dy * off
+
+
 def _exit_anchor(grid: Grid, m: dict, cfg: NavConfig) -> tuple[Anchor, list[tuple[int, int]]]:
     """(anchor, target cells). Pad: the pad sector's cells; switch: stand-off cell."""
     lines, sides, verts = m["linedefs"], m["sidedefs"], m["vertices"]
@@ -286,7 +316,10 @@ def _exit_anchor(grid: Grid, m: dict, cfg: NavConfig) -> tuple[Anchor, list[tupl
 
 
 def plan_route(m: dict, record: dict, map_id: str = "", cfg: NavConfig = NavConfig()) -> Route:
-    grid = build_grid(m, cfg.cell)
+    feats = (record or {}).get("features") or {}
+    sw_doors = {int(f["door_sector"]): f for f in feats.get("switch_doors", [])}
+    walk_doors = {int(f["door_sector"]): f for f in feats.get("walk_doors", [])}
+    grid = build_grid(m, cfg.cell, tuple(sw_doors) + tuple(walk_doors))
     start_t = next(t for t in m["things"] if t.type == PLAYER_THING)
     start = (float(start_t.x), float(start_t.y))
     keys = [t for t in m["things"] if t.type in KEY_COLOR_OF_THING]
@@ -298,19 +331,43 @@ def plan_route(m: dict, record: dict, map_id: str = "", cfg: NavConfig = NavConf
         key_a = Anchor("key", float(k.x), float(k.y), key_color=KEY_COLOR_OF_THING[k.type])
         legs.append(([grid.cell_of(k.x, k.y)], key_a))
     legs.append((exit_cells, exit_anchor))
-    anchors: list[Anchor] = []
+    # events (index along the full cell path, order, anchor); a remote door's switch is
+    # visited the first time the path is in the switch's room (sector) before that door,
+    # so its field (doors closed) is reachable from where the player is then.
+    events: list[tuple[int, int, Anchor]] = []
     full: list[tuple[int, int]] = []
+    switch_needed: dict[int, Anchor] = {}
     for targets, goal in legs:
         path = shortest_cell_path(grid, cur, targets, cfg)
-        for a, b in zip(path, path[1:]):
+        base = len(full) - 1 if full else 0
+        for j, (a, b) in enumerate(zip(path, path[1:])):
             if grid.door_of[b] != VOID and grid.door_of[a] == VOID:
-                anchors.append(_door_anchor(grid, m, int(grid.door_of[b]), a, cfg))
-        anchors.append(goal)
+                ds = int(grid.door_of[b])
+                da = _door_anchor(grid, m, ds, a, cfg)
+                if ds in sw_doors:
+                    da.remote = "switch"
+                    if ds not in switch_needed:
+                        switch_needed[ds] = _switch_anchor(sw_doors[ds], ds, cfg)
+                        switch_needed[ds].door_index = base + j + 1
+                elif ds in walk_doors:
+                    _walk_standoff(da, walk_doors[ds])
+                    da.remote = "walk"
+                events.append((base + j + 1, 1, da))
         full.extend(path if not full else path[1:])
+        events.append((len(full) - 1, 2, goal))
         cur = path[-1]
+    for ds, sa in switch_needed.items():
+        room = grid.sector[grid.cell_of(sa.x, sa.y)]
+        at = next((i for i in range(sa.door_index) if grid.sector[full[i]] == room), sa.door_index)
+        events.append((at, 0, sa))
+    events.sort(key=lambda e: (e[0], e[1]))
+    anchors: list[Anchor] = [e[2] for e in events]
     # per-anchor fields, doors closed: the field of anchor k leads to it from the side of
     # the previous door; door anchors are reached at their stand-off point.
     for a in anchors:
+        if a.kind == "door_switch":
+            a.dist = distance_field(grid, [grid.cell_of(a.x, a.y)], cfg)
+            continue
         if a.kind == "exit_pad":
             targets = exit_cells
         else:
@@ -318,7 +375,8 @@ def plan_route(m: dict, record: dict, map_id: str = "", cfg: NavConfig = NavConf
         a.dist = distance_field(grid, targets, cfg)
     stage = str(record.get("stage", "")) if record else ""
     from teachers.use_label import lines_from_map
-    use_lines = lines_from_map(m, DOOR_SPECIALS, KEYED_SPECIALS, (EXIT_SWITCH_SPECIAL, 51), NO_SIDE)
+    use_lines = lines_from_map(m, DOOR_SPECIALS, KEYED_SPECIALS,
+                               (EXIT_SWITCH_SPECIAL, 51, DOOR_SWITCH_SPECIAL), NO_SIDE)
     return Route(map_id, stage, grid, anchors, start, full, cfg, use_lines)
 
 

@@ -39,6 +39,11 @@ def map_jobs(split: str, only: list[str] | None) -> list[tuple[str, str, str]]:
     entries = sp.data["splits"].get(split, [])
     if not entries:
         raise SystemExit(f"split {split!r} has no maps")
+    if only:
+        known = {e["id"] for e in entries} | {e.get("map", "MAP01") for e in entries}
+        unknown = [m for m in only if m not in known]
+        if unknown:
+            raise SystemExit(f"--maps {unknown} not in split {split!r}")
     jobs = [(e["id"], resolve(e["id"], "eval", sp), e.get("map", "MAP01")) for e in entries]
     return [j for j in jobs if not only or j[0] in only or j[2] in only]
 

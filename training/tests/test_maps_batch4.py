@@ -245,3 +245,20 @@ def test_official_b4_config_selects_b4_bundle():
     assert c["bundle_id"] == "train-all-b4"
     et = c["official_env"]["episode_ticks"]
     assert et["min"] == 2100 and et["max"] == 4200
+
+
+def test_official_mapinfo_marks_remote_doors_as_unlocked_doors(tmp_path):
+    """The official wrapper's door detection (doom_env.mapinfo, from line specials) sees
+    every switch / walk-over door of a b4 map as a door (ray hit_type 2), lock 0."""
+    mapinfo = pytest.importorskip("doom_env.mapinfo")
+    from maps.wad import write_wad
+    for st, k in (("S1", 1), ("S2", 2), ("S3", 3)):
+        lumps, rec = _gen(st, k)
+        p = tmp_path / f"{st}.wad"
+        write_wad(str(p), lumps)
+        mi = mapinfo.load_mapinfo(str(p), "MAP01")
+        f = rec["features"]
+        for d in f["switch_doors"] + f["walk_doors"]:
+            assert mi.is_door(d["door_sector"]) and mi.lock(d["door_sector"]) == 0
+        if rec["graph"]["lock_door_sector"] is not None:
+            assert mi.lock(rec["graph"]["lock_door_sector"]) != 0

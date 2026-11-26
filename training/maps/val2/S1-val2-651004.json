@@ -322,9 +322,9 @@
   "doors_on_route": 5,
   "hazard_cells_on_route": 1,
   "reachable": true,
-  "route_tics_est": 537.5,
+  "route_tics_est": 577.6,
   "route_units_est": 3019.4,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 651004,
  "split": "val2",
@@ -360,7 +360,37 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 80.0,
+     "health_before": 100.0,
+     "special": 5
+    }
+   ],
+   "objects": {
+    "DoomPlayer": 1,
+    "Shell": 1,
+    "Shotgun": 1
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 76.0,
+     "ceil_after_use_on_door": -40.0,
+     "ceil_closed": -40.0,
+     "door_sector": 19,
+     "kind": "switch_doors"
+    }
+   ],
+   "spawn": [
+    208.0,
+    112.0
+   ]
+  },
   "static_problems": []
  }
 }

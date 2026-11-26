@@ -201,6 +201,8 @@ class TeacherController:
         if self.k < len(self.route.anchors) and self.anchor.kind == "door" \
                 and self.phase in ("align", "push"):
             return GM.OPEN_DOOR
+        if self.k < len(self.route.anchors) and self.anchor.kind == "door_switch":
+            return GM.OPEN_DOOR
         return self._leg_mode()
 
     def _leg_mode(self) -> int:
@@ -330,6 +332,12 @@ class TeacherController:
         if an.kind == "exit_pad":
             return self._pursue(x, y, ang, an, final_xy=(an.x, an.y), precise=False)
         if an.kind in ("door", "exit_switch"):
+            return self._use_target(x, y, ang, an, info)
+        if an.kind == "door_switch":
+            # batch 4: the switch that opens a remote door; done once that door moves
+            if float(info["door_gaps"].get(an.door_sector, 0.0)) > CLOSED_GAP:
+                self._advance()
+                return self._decide(x, y, ang, info)
             return self._use_target(x, y, ang, an, info)
         raise ValueError(an.kind)
 

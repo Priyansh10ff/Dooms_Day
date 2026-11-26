@@ -486,9 +486,9 @@
   "doors_on_route": 3,
   "hazard_cells_on_route": 0,
   "reachable": true,
-  "route_tics_est": 387.2,
+  "route_tics_est": 418.4,
   "route_units_est": 2350.6,
-  "walk_units_per_tic": 8.33
+  "walk_units_per_tic": 7.5
  },
  "seed": 191029,
  "split": "train",
@@ -528,7 +528,65 @@
   }
  ],
  "validation": {
-  "engine": null,
+  "engine": {
+   "exit_finished": true,
+   "exit_reward": 1.0,
+   "hazards": [
+    {
+     "health_after_64_tics": 90.0,
+     "health_before": 100.0,
+     "special": 7
+    }
+   ],
+   "objects": {
+    "Clip": 1,
+    "DoomPlayer": 1,
+    "Shell": 1
+   },
+   "ok": true,
+   "problems": [],
+   "remote_doors": [
+    {
+     "ceil_after_trigger": 120.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 12,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 116.0,
+     "ceil_after_use_on_door": 24.0,
+     "ceil_closed": 24.0,
+     "door_sector": 21,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 76.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 23,
+     "kind": "switch_doors"
+    },
+    {
+     "ceil_after_trigger": 60.0,
+     "ceil_after_use_on_door": -8.0,
+     "ceil_closed": -8.0,
+     "door_sector": 29,
+     "kind": "walk_doors"
+    },
+    {
+     "ceil_after_trigger": 96.0,
+     "ceil_after_use_on_door": 0.0,
+     "ceil_closed": 0.0,
+     "door_sector": 34,
+     "kind": "walk_doors"
+    }
+   ],
+   "spawn": [
+    144.0,
+    464.0
+   ]
+  },
   "static_problems": []
  }
 }

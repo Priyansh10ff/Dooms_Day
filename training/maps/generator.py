@@ -731,8 +731,10 @@ def _place_hazards(rng, H: dict, plan: Plan, cells, secs, room_sec, door_sec, pa
 # ------------------------------------------------------------------ route estimate
 # Optimal-route time estimate (map QA / tic-cap fit only; never used by the agent). Walking
 # speed: the official action set has no run button; vanilla walking top speed is
-# forwardmove 25 -> 25*2048/65536 / (1 - 0xE800/0x10000) = 8.33 units/tic.
-WALK_UNITS_PER_TIC = 8.33
+# forwardmove 25 -> about 8.3 units/tic in theory, but MEASURED in the official wrapper
+# (maps/probes/official_remote_doors.py, 19 maps): vel_forward 7.48-7.49 after 48 tics of
+# MOVE_FORWARD, converging near 7.5. 7.5 is used.
+WALK_UNITS_PER_TIC = 7.5
 DOOR_WAIT_TICS = 35          # USE + door rising far enough to pass (about 1 s)
 HAZARD_AVOID_TICS = 64.0     # search penalty per damaging cell (so the route avoids them)
 

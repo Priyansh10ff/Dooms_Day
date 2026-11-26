@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--out", required=True)
     a.add_argument("--steps", type=int, default=2000)
     a.add_argument("--lr", type=float, default=3e-4)
-    a.add_argument("--seq-len", type=int, default=32)
+    a.add_argument("--seq-len", type=int, default=64)
     a.add_argument("--batch-seqs", type=int, default=32)
     a.add_argument("--goal-coef", type=float, default=0.1)
     a.add_argument("--val-frac", type=float, default=0.1)

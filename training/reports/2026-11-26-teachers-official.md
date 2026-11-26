@@ -1,4 +1,18 @@
-# Teachers through the official doom_env (2026-11-26) - STATUS: built, gate BLOCKED on free RAM
+# Teachers through the official doom_env (2026-11-26)
+
+## Gate 1: route teacher (16:10; official env, skill 3, 4200-tic cap, 25 random train maps per stage, no noise)
+Source: `reports/teachers_official/gate_route/summary.json` (100 episodes, 108 s on 2 engines, 0 errors).
+
+| Stage | Exit | Deaths | Timeouts | Exit <= 2100 / 3150 / 4200 tics | Mean tics to exit | Kills |
+|---|---|---|---|---|---|---|
+| S0 | 25/25 | 0 | 0 | 25 / 25 / 25 | 289 | 0 |
+| S1 | 25/25 | 0 | 0 | 25 / 25 / 25 | 408 | 0 |
+| S2 | 25/25 | 0 | 0 | 25 / 25 / 25 | 675 | 0 |
+| S3 | 25/25 | 0 | 0 | 23 / 25 / 25 | 1239 | 148 |
+
+S3: 153 monsters seen, 2,231 attack labels, 44 next-weapon presses, lowest final health 16.
+2 of 25 S3 maps need more than 2100 tics, so a 2100 cap would cut them; every map finished within 3150.
+Route dataset collection started 16:12 (S2 + S3, all train batches 1-3, 4 episodes per map, noise 0.1, clean every 2nd).
 
 ## Built (training-only, under training/teachers/)
 - `teachers/official_drive.py`: route teacher (`OfficialRouteTeacher`) and exploration teacher
@@ -21,9 +35,8 @@
   memory guard: waits for >= 2.5 GiB free, gives up after 10 minutes).
 - `tests/test_teachers_official.py` (6 tests) + isolation tests: 10 passed.
 
-## Blocker
-Free RAM stayed at 1.1-1.9 GiB from 15:45 to 16:00 (Chrome, VS Code, several Claude
-processes and other agents' engines), under the 2.5 GiB floor, so no gate episode has run.
+## Earlier blocker (resolved 16:03)
+Free RAM was 1.1-1.9 GiB from 15:45 to 16:00; VS Code and Chrome were closed, 5.4 GiB free after.
 
 ## Commands once >= 2.5 GiB is free
 Gate (no save, 4200-tic cap; `exit_within_cap` gives 2100 / 3150 / 4200 counts):

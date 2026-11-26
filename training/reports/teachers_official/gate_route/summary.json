@@ -1,0 +1,169 @@
+{
+ "config": {
+  "teacher": "route",
+  "stages": [
+   "S0",
+   "S1",
+   "S2",
+   "S3"
+  ],
+  "maps_per_stage": 25,
+  "episodes_per_map": 1,
+  "episode_ticks": 4200,
+  "noise": 0.0,
+  "burst_max": 3,
+  "clean_every": 0,
+  "workers": 2,
+  "seed": 0,
+  "out": "reports/teachers_official/gate_route",
+  "save": false,
+  "keep_failures": false,
+  "batches": [],
+  "map_ids": []
+ },
+ "jobs": 100,
+ "episodes": 100,
+ "wall_s": 107.9,
+ "errors": [],
+ "by_stage": {
+  "S0": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 289.0,
+   "kills": 0,
+   "decisions": 1808,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S1": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 408.0,
+   "kills": 0,
+   "decisions": 2551,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S2": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 675.0,
+   "kills": 0,
+   "decisions": 4217,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S3": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 23,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 1239.0,
+   "kills": 148,
+   "decisions": 7743,
+   "saved": 0,
+   "decisions_saved": 0
+  }
+ },
+ "by_stage_clean": {
+  "S0": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 289.0,
+   "kills": 0,
+   "decisions": 1808,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S1": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 408.0,
+   "kills": 0,
+   "decisions": 2551,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S2": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 25,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 675.0,
+   "kills": 0,
+   "decisions": 4217,
+   "saved": 0,
+   "decisions_saved": 0
+  },
+  "S3": {
+   "episodes": 25,
+   "exit": 25,
+   "exit_rate": 1.0,
+   "deaths": 0,
+   "timeouts": 0,
+   "exit_within_cap": {
+    "2100": 23,
+    "3150": 25,
+    "4200": 25
+   },
+   "mean_tic_exit": 1239.0,
+   "kills": 148,
+   "decisions": 7743,
+   "saved": 0,
+   "decisions_saved": 0
+  }
+ },
+ "failures": []
+}
