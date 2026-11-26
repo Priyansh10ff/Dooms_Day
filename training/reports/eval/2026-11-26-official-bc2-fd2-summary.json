@@ -1,0 +1,18 @@
+{
+ "split": "freedoom2",
+ "policy": "runs/official/bc2_screen.pt",
+ "episodes": 20,
+ "maps": 10,
+ "exit_rate": 0.0,
+ "mean_yardstick": 23.41357142857143,
+ "deaths": 11,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-26-official-bc2-fd2",
+ "mean_keys": 0.0,
+ "mean_doors": 1.1,
+ "mean_unlocked": 0.0,
+ "mean_cells": 19.95,
+ "mean_kills": 4.85
+}

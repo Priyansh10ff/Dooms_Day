@@ -45,11 +45,11 @@
       2
     ],
     "screen_dim": 128,
-    "use_screen": false,
+    "use_screen": true,
     "vitals_dim": 32,
     "vitals_hidden": 64
   },
   "seed": 0,
-  "source": "bc1.pt",
+  "source": "bc2_screen.pt",
   "spec_version": "official-2"
 }
