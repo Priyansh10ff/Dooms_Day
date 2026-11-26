@@ -33,6 +33,6 @@
     "vitals_hidden": 64
   },
   "seed": 0,
-  "source": "random-init seed 0",
+  "source": "bc1.pt",
   "spec_version": "official-1"
 }
