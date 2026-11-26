@@ -1,5 +1,5 @@
 {
-  "decode": "argmax",
+  "decode": "sample",
   "model": {
     "core_hidden": 256,
     "entity_attn_heads": 4,
