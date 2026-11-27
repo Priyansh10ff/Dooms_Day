@@ -1,23 +1,72 @@
-# DoomsDay: a recurrent ray, entity and camera agent for "Can It Play DOOM?"
+<div align="center">
 
-Entry for **Yugaantar 2026 · DevForge, Track 1: "Can It Play DOOM?"**. This repository was generated
-from the organizers' template (`devforge-doom-template`, contract `1.0.0-draft`). The template's
-wrapper (`env/`), validator (`validate.py`), test map and docs are kept. Our agent is in
-`submission/`; our training pipeline is in `training/`.
+# 🎮 DoomsDay
 
-Final state (2026-11-27, night):
+### An AI that learned to play DOOM, and plays levels it has never seen
 
-- The submitted weights (`submission/weights/model.pt`; `config.json`: `"source": "bc2_screen.pt"`,
-  `"spec_version": "official-2"`, `"use_screen": true`, `"decode": "sample"`) are an **imitation
-  (behaviour-cloning) model** with a camera input. They contain no PPO update, and they are not averaged.
-- Our own recurrent PPO, curriculum, prioritized level replay and reward shaping were built and run, but
-  no PPO model beat the imitation model on our selection rule (section 8), so none is submitted.
-- The rules audit of this camera submission (`training/reports/audit/2026-11-27-submission-audit-02.md`)
-  passes all six items (section 7).
+**Yugaantar 2026 · DevForge · Track 1: "Can It Play DOOM?"**
+
+![Python](https://img.shields.io/badge/python-3.13-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-own%20model-ee4c2c)
+![ViZDoom](https://img.shields.io/badge/engine-ViZDoom%20(unmodified)-555)
+![validate.py](https://img.shields.io/badge/validate.py-passed-2ea44f)
+![Latency](https://img.shields.io/badge/latency-2.7%20ms%20%2F%2040%20ms-2ea44f)
+![Weights](https://img.shields.io/badge/weights-Git%20LFS%202.9%20MB-informational)
+
+[Plain words](#-in-plain-words-for-everyone) ·
+[Results](#-results-at-a-glance) ·
+[Run it](#-run-it-in-30-seconds) ·
+[Architecture](#2-architecture) ·
+[Training](#4-training-pipeline-and-curriculum) ·
+[Rules](#7-rules-compliance) ·
+[Layout](#12-repository-layout)
+
+</div>
 
 ---
 
-## In plain words (for everyone)
+## 📊 Results at a glance
+
+| | Val (20 unseen maps, 2 seeds) | Held-out (20 never-touched maps) | freedoom2 MAP01–10 |
+|---|:---:|:---:|:---:|
+| **Score** (our yardstick) | **92.0 / 88.9** | **76.4** | 23.4 |
+| **Reaches the exit** | **42%** (50 / 120) | **23%** (14 / 60) | 0% (0 / 20) |
+| **Survives** | **99.2%** (119 / 120) | 96.7% (58 / 60) | 45% (9 / 20) |
+| vs random buttons | 16.2 → 92.0 (**5.7×**) | – | 0.6 → 23.4 |
+
+| Resource | Measured | Official limit |
+|---|:---:|:---:|
+| Time per decision (p50, 1 CPU thread) | **2.7 ms** | 40 ms |
+| Peak RAM (agent process) | **536 MiB** | 8 GB |
+| VRAM | 0 on CPU, ~12 MiB on CUDA | 2 GB |
+| Repository size | 36.5 MB | 1 GB |
+
+> **What is submitted:** `submission/weights/model.pt` = **`bc2_screen`**, an imitation-learned
+> (behaviour-cloning) model with a camera input, actions sampled per head
+> (`config.json`: `"spec_version": "official-2"`, `"use_screen": true`, `"decode": "sample"`).
+> Our own recurrent PPO, curriculum, prioritized level replay and reward shaping were built and run, but no
+> PPO model beat it under our selection rule ([section 8](#8-what-we-tried-that-did-not-beat-the-submitted-model)).
+> The rules audit of this submission passes every item ([section 7](#7-rules-compliance)).
+
+## 🚀 Run it in 30 seconds
+
+```bash
+uv sync                      # Python 3.13 env with vizdoom, gymnasium and the official doom_env
+uv run python validate.py    # loads our agent, plays maps/two_rooms.wad, checks timing and interface
+```
+
+The repository was generated from the organizers' template (`devforge-doom-template`, contract
+`1.0.0-draft`); `env/`, `validate.py`, the test map and `docs/` are the template's, unchanged.
+
+| Folder | What is in it |
+|---|---|
+| `submission/` | 🧠 the agent the judges run (`agent.py` + self-contained `ddagent/` + weights) |
+| `training/` | 🏋️ everything we built to train it: map generator, teachers, imitation, PPO, evaluator |
+| `env/`, `validate.py`, `docs/` | 📦 the organizers' template, unchanged |
+
+---
+
+## 🧒 In plain words (for everyone)
 
 ### What is this?
 
@@ -59,7 +108,7 @@ planner, no auto-aim, as the competition rules require.
 
 | Test | Result |
 |---|---|
-| 20 practice-style levels it never trained on | reaches the exit in **42%** of attempts; survives **98%** of them |
+| 20 practice-style levels it never trained on | reaches the exit in **42%** of attempts; survives **99%** of them |
 | 20 harder levels kept completely aside until the end | reaches the exit in **23%** of attempts |
 | Compared with pressing random buttons | **5.7x** higher score (16 -> 92) |
 | Compared with our earlier version (no picture input) | about **20%** higher score; hits exit switches about **3x** more often |
@@ -91,7 +140,9 @@ Details: section 7.
 | freedoom2 | the free version of DOOM II that the judges use |
 | Tic | one game tick (35 per second) |
 
-Everything below is the full technical description.
+---
+
+# 🔧 Technical description
 
 ---
 
@@ -183,11 +234,13 @@ At inference each head is sampled from its softmax with a torch generator reseed
 **Why the camera was added.** Exit switches read as plain walls in the official rays (`spec.py` docstring,
 decision of 2026-11-26 22:00). The 30x40 screen is the only input that can show a switch texture.
 
-**Why the inputs cannot identify a map.** Every input is ego-centric and partially observable. Rays and
-entity angles are relative to the player's heading, velocities are in the player's frame, entities appear
-only inside the 90° view and line of sight, rays stop at the first blocking surface, and the screen is the
-player's own view. Nothing carries a map coordinate, map name or map id. The network cannot look up a
-memorized layout by position. How well it generalizes is measured in section 5.
+**Why the inputs cannot identify a map.** Every input is ego-centric and partially observable:
+
+- Rays and entity angles are relative to the player's heading; velocities are in the player's frame.
+- Entities appear only inside the 90° view and line of sight; rays stop at the first blocking surface.
+- The screen is the player's own view.
+- Nothing carries a map coordinate, map name or map id, so the network cannot look up a memorized layout by
+  position. How well it generalizes is measured in section 5.
 
 ## 4. Training pipeline and curriculum
 
@@ -281,13 +334,19 @@ were measured are the alternatives in section 8.
 ## 7. Rules compliance
 
 The audit of the final camera submission, `training/reports/audit/2026-11-27-submission-audit-02.md`
-(2026-11-27, HEAD `c5fc8f1`), found no rule failure: decision path PASS (logits only from the network, per-head
-sampling, fixed button table), inputs PASS (the screen is only the official `rgb` averaged over 4x4 blocks;
-`depth` unread; nothing absolute; no engine, network or write access), isolation PASS (`submission/ddagent/spec.py`
-byte-identical to `training/official/spec.py`, parity tests pass, weights are plain tensors), contract PASS
-(`validate.py` passes), hygiene PASS (no Dockerfile, LFS pointer matches), training-only separation PASS.
-NOT VERIFIED: `validate.py --docker`, 1-CPU pinning and peak RAM. The earlier audit of `bc1`
-(`2026-11-26-submission-audit-01.md`) failed only on the then-present Dockerfile.
+(2026-11-27, HEAD `c5fc8f1`), found no rule failure:
+
+| Check | Result | Evidence |
+|---|:---:|---|
+| Decision path | ✅ PASS | logits only from the network, per-head sampling, fixed button table |
+| Inputs | ✅ PASS | screen is only the official `rgb` averaged over 4x4 blocks; `depth` unread; nothing absolute; no engine, network or write access |
+| Isolation | ✅ PASS | `submission/ddagent/spec.py` byte-identical to `training/official/spec.py`; parity tests pass; weights are plain tensors |
+| Contract | ✅ PASS | `validate.py` passes |
+| Hygiene | ✅ PASS | no Dockerfile; LFS pointer matches |
+| Training-only separation | ✅ PASS | teachers, rewards and privileged state never imported by `submission/` |
+| Not verified | ⚠️ | `validate.py --docker` and 1-CPU pinning. Peak RAM was measured later on Windows: 536 MiB |
+
+The earlier audit of `bc1` (`2026-11-26-submission-audit-01.md`) failed only on the then-present Dockerfile.
 
 Mechanisms in the code:
 
