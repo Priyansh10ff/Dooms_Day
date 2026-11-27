@@ -469,7 +469,6 @@ training/
   curriculum/ maps/ teachers/ rewards/ configs/ train/ tests/
   reports/            measurements, evaluation results, audit, demo videos
   docs/               project brief (PROJECT_BRIEF.md), Q&A notes, decision records
-                      (ARCHITECTURE.md and COMPLIANCE.md are historical: pre-port agent)
 ```
 
 Organizers' docs: [CONTRACT](docs/CONTRACT.md), [RULES](docs/RULES.md),
