@@ -4,6 +4,13 @@
 
 ### An AI that learned to play DOOM, and plays levels it has never seen
 
+<img src="docs/media/demo.gif" alt="DoomsDay agent finishing an unseen validation map" width="720">
+
+<sub>Our agent (<code>bc2_screen</code>) on an unseen validation map, 2× speed: key → locked door → 3 kills →
+exit switch.<br>Left: the game. Right: what the agent sees (64 rays, 30×40 view) and its live action
+probabilities.<br><i>Selected successful run; it reaches the exit in 42% of validation episodes.
+Source: <code>training/reports/demo/</code>.</i></sub>
+
 **Yugaantar 2026 · DevForge · Track 1: "Can It Play DOOM?"**
 
 ![Python](https://img.shields.io/badge/python-3.13-blue)
