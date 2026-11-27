@@ -3,200 +3,148 @@
 <title>DoomsDay Project Brief</title>
 <!-- Generated from PROJECT_BRIEF.md (2026-11-27); keep the two in step. -->
 <style>
-@page { size: A4; margin: 12mm 13mm; }
-:root { --ink:#1a1a1a; --muted:#555; --rule:#b9b9b9; --accent:#8b1e1e; --soft:#f6f2ea; --win:#e8f3ea; }
-html,body { background:#fff; }
-body { font-family:"Segoe UI",Arial,sans-serif; font-size:10.5pt; line-height:1.3; color:var(--ink); margin:0 auto; max-width:190mm; }
-h1 { font-size:17pt; margin:0 0 1pt; color:var(--accent); letter-spacing:.2px; }
-h1 + p { color:var(--muted); margin:0 0 5pt; font-size:9pt; }
-h2 { font-size:11.5pt; margin:8pt 0 2pt; padding-bottom:1pt; border-bottom:1.2px solid var(--accent); break-after:avoid; }
-h2 + p em { color:#2f4f6f; }
-p, li { margin:1.5pt 0; }
-ul, ol { margin:2pt 0; padding-left:15pt; }
-blockquote { margin:4pt 0 2pt; padding:5pt 8pt; background:var(--soft); border-left:3px solid var(--accent); border-radius:3px; }
-blockquote p { margin:0; }
-pre { font-family:Consolas,"Courier New",monospace; font-size:7.6pt; line-height:1.18; background:#f4f4f4; border:1px solid #ddd; border-radius:3px; padding:4pt 6pt; margin:3pt 0; white-space:pre; overflow:hidden; }
-code { font-family:Consolas,"Courier New",monospace; font-size:.9em; }
-table { border-collapse:collapse; width:100%; margin:3pt 0; font-size:.92em; break-inside:avoid; }
-th, td { border:1px solid var(--rule); padding:2pt 4pt; text-align:left; vertical-align:top; }
-th { background:#eee; }
-tr:has(strong) td { background:var(--win); }
-h2, table, pre, blockquote { break-inside:avoid; }
-@media screen { body { padding:16px; } }
+@page { size: A4; margin: 17mm 18mm 15mm; }
+html, body { background: #fff; }
+body { font-family: Georgia, Cambria, "Times New Roman", serif; font-size: 10.5pt; line-height: 1.42; color: #1b1b1b;
+       margin: 0 auto; max-width: 174mm; }
+header { border-bottom: 1px solid #222; padding-bottom: 6pt; margin-bottom: 8pt; }
+h1 { font-family: "Segoe UI", Arial, sans-serif; font-size: 20pt; font-weight: 600; margin: 0; letter-spacing: .3px; }
+.meta { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.5pt; color: #666; margin: 2pt 0 0; }
+h2 { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; font-weight: 600; margin: 12pt 0 3pt; break-after: avoid; }
+p { margin: 0 0 5pt; }
+ul { margin: 2pt 0 6pt; padding-left: 13pt; }
+li { margin: 0 0 2.5pt; }
+strong { font-weight: 600; }
+code { font-family: Consolas, monospace; font-size: .88em; }
+figure { margin: 6pt 0 8pt; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8.6pt; break-inside: avoid; }
+th, td { padding: 3pt 6pt 3pt 0; text-align: left; vertical-align: top; border-bottom: 1px solid #ddd; }
+th { font-weight: 600; border-bottom: 1px solid #222; }
+tr:last-child td { border-bottom: 1px solid #222; }
+@media screen { body { padding: 24px 16px; } }
 </style></head><body>
-<h1>DoomsDay: Project Brief</h1>
-<p>Track 1, "Can It Play DOOM?" · Yugaantar 2026 · DevForge · final state 27 Nov 2026 ·
-github.com/Priyansh10ff/Dooms_Day</p>
-<blockquote>
-<p><strong>In one paragraph.</strong> We built an AI player for DOOM that learned to play by itself and is tested on
-levels it has never seen. It does not get a map: like a human, it only knows what is around it. It
-learned by watching "coach" programs we wrote and copying their decisions; at game time the coaches are
-gone and only the trained neural network decides every button press. On 20 unseen test levels it reaches
-the exit in <strong>42%</strong> of attempts and survives <strong>99%</strong> of them, scoring <strong>5.7×</strong> more than random play.</p>
-</blockquote>
-<h2>1. What makes it different</h2>
-<p><em>In plain words: every part of the player's "brain" and of its training was designed and written by us
-during the event.</em></p>
+<header><h1>DoomsDay</h1>
+<p class="meta">Project brief · Track 1, "Can It Play DOOM?" · Yugaantar 2026 DevForge · 27 November 2026 ·
+github.com/Priyansh10ff/Dooms_Day</p></header>
+<h2>Summary</h2>
+<p>DoomsDay is a computer player for DOOM. It is tested on levels it has never seen, so it cannot memorise
+a route. It has no map of the level. Like a person at the keyboard, it only knows what is around it: how far
+away the walls are, which monsters and items are in view, a small picture of the screen, and its own health,
+ammo and keys.</p>
+<p>It learned by imitation. We wrote programs that play our practice levels well (the teachers), recorded
+their games, and trained a neural network to make the same choices from the player's limited view. The
+teachers are only used for training. In the submitted agent, every button press comes from the network.</p>
+<p>On 20 unseen test levels the agent reaches the exit in 42% of attempts and survives 119 of 120. On 20
+harder levels, kept aside until the end, it reaches the exit in 23% of attempts. Random play scores 16;
+the agent scores 92.</p>
+<h2>1. The network</h2>
+<p>The network has about 720,000 parameters and is our own design, written during the event.</p>
+<figure><svg viewBox="0 0 640 170" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif"><rect x="4" y="4" width="180" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="94.0" y="15" text-anchor="middle" font-size="9.5" fill="#111">Rays (64, 360°)</text><text x="94.0" y="26" text-anchor="middle" font-size="8" fill="#666">circular 1-D conv → 128</text><path d="M184 17 L250 83" stroke="#9a9a9a" fill="none"/><rect x="4" y="37" width="180" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="94.0" y="48" text-anchor="middle" font-size="9.5" fill="#111">Visible entities (0–32)</text><text x="94.0" y="59" text-anchor="middle" font-size="8" fill="#666">set attention → 64</text><path d="M184 50 L250 83" stroke="#9a9a9a" fill="none"/><rect x="4" y="70" width="180" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="94.0" y="81" text-anchor="middle" font-size="9.5" fill="#111">Screen 30×40</text><text x="94.0" y="92" text-anchor="middle" font-size="8" fill="#666">2-D conv → 128</text><path d="M184 83 L250 83" stroke="#9a9a9a" fill="none"/><rect x="4" y="103" width="180" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="94.0" y="114" text-anchor="middle" font-size="9.5" fill="#111">Vitals (17)</text><text x="94.0" y="125" text-anchor="middle" font-size="8" fill="#666">MLP → 32</text><path d="M184 116 L250 83" stroke="#9a9a9a" fill="none"/><rect x="4" y="136" width="180" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="94.0" y="147" text-anchor="middle" font-size="9.5" fill="#111">Previous action</text><text x="94.0" y="158" text-anchor="middle" font-size="8" fill="#666">embeddings → 16</text><path d="M184 149 L250 83" stroke="#9a9a9a" fill="none"/><rect x="250" y="70" width="90" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="295.0" y="81" text-anchor="middle" font-size="9.5" fill="#111">Fusion</text><text x="295.0" y="92" text-anchor="middle" font-size="8" fill="#666">256</text><path d="M340 83 H366" stroke="#9a9a9a"/><rect x="366" y="70" width="90" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="411.0" y="81" text-anchor="middle" font-size="9.5" fill="#111">GRU memory</text><text x="411.0" y="92" text-anchor="middle" font-size="8" fill="#666">256, reset per level</text><path d="M456 83 H482" stroke="#9a9a9a"/><rect x="482" y="70" width="154" height="26" rx="3" fill="#fff" stroke="#9a9a9a"/><text x="559.0" y="81" text-anchor="middle" font-size="9.5" fill="#111">6 action heads</text><text x="559.0" y="92" text-anchor="middle" font-size="8" fill="#666">sampled → 9 buttons</text><text x="559" y="118" text-anchor="middle" font-size="8" fill="#777">training only: value, sub-goal and</text><text x="559" y="129" text-anchor="middle" font-size="8" fill="#777">auxiliary heads (never used to act)</text></svg></figure>
 <ul>
-<li><strong>Circular ray encoder.</strong> 64 distance "feelers" all around the player (360°) are read as a closed ring,
-  so the last feeler is treated as the neighbour of the first.</li>
-<li><strong>Entity set encoder.</strong> Handles any number of visible monsters and items (0 to 32), in any order.</li>
-<li><strong>Small camera input</strong> (30 × 40 pixels), added because exit switches look like plain walls to the
-  feelers.</li>
-<li><strong>Our own training pipeline:</strong> a map generator that produced 1,281 practice levels (including doors
-  opened by switches, doors opened by walking over a line, and damaging floors), plus scripted coaches
-  ("teachers") that the network imitates.</li>
+<li><strong>Rays.</strong> The 64 distance readings cover 360° and are read as a ring, so the last ray is the neighbour of
+  the first. Each ray also says what it hit: wall, door, locked door, enemy or item.</li>
+<li><strong>Entities.</strong> Monsters and items in view are encoded as a set with attention, so the number of them and
+  their order do not matter.</li>
+<li><strong>Screen.</strong> The official 120×160 image is averaged down to 30×40. It was added because exit switches look
+  like plain walls in the rays.</li>
+<li><strong>Memory.</strong> A 256-unit GRU carries information from step to step and is reset at the start of each level.
+  Its update gate starts with a bias towards keeping information (time scales of 2 to 256 steps). There
+  is no explicit map, and how long it remembers on real levels was not measured.</li>
+<li><strong>Actions.</strong> Six choices (move, strafe, turn, attack, use, next weapon) are mapped to the 9 official
+  buttons. Each is sampled from the network's output.</li>
 </ul>
-<p>The submitted model, <code>bc2_screen</code>, is trained by imitation (behaviour cloning). We also built and ran our
-own reinforcement learning (PPO) and DAgger; they did not beat it (section 6). Route-finding and aiming
-code exists only inside the teachers. At evaluation, every button press is sampled from the network.</p>
-<h2>2. The neural network</h2>
-<p><em>In plain words: five small "sense" modules each read one kind of input; their results are merged, passed
-through a short-term memory, and turned into button presses.</em></p>
-<pre><code>official observation
- |- rays (64): distance + what was hit --&gt; circular ray encoder (3 x Conv1d) ---------&gt; 128 -+
- |- visible entities (up to 32) --------&gt; entity set encoder (masked attention) -----&gt; 64 --+
- |- screen 120x160 -&gt; 3x30x40 ----------&gt; screen encoder (3 x strided Conv2d) -------&gt; 128 -+
- |- vitals (17: health, ammo, keys...) -&gt; small MLP ---------------------------------&gt; 32 --+
- |- previous action (6 heads) ----------&gt; embeddings --------------------------------&gt; 16 --+
-                         fusion layer (256) -&gt; GRU memory (256)
-         6 action heads (move, strafe, turn, attack, use, next weapon) -&gt; 9 game buttons
-         training only, never used to act: value heads, auxiliary heads, sub-goal head
-</code></pre>
-<ul>
-<li><strong>No map knowledge.</strong> All inputs are relative to the player: no coordinates, map names or map ids.
-  Entities appear only inside the 90° view and line of sight; the screen is the player's own view. The
-  depth image is not used.</li>
-<li><strong>Buttons.</strong> Six choices (e.g. move: none / forward / back) map to the 9 official buttons. Opposite
-  buttons can never be pressed together, by design of the choices, not by a filter.</li>
-<li><strong>Size and speed.</strong> 720,000 parameters. About <strong>2.7 ms</strong> per decision on one CPU thread (limit 40 ms);
-  peak memory 536 MiB (limit 8 GB).</li>
-</ul>
-<h2>3. Memory</h2>
-<p><em>In plain words: the player keeps a short-term memory that is wiped at the start of every level.</em></p>
-<p>The memory is the 256-unit GRU state. Two design choices aim to make it keep useful facts; neither effect
-was measured: a bias that makes the memory slow to forget (time scales of 2 to 256 steps), and a sub-goal
-head (explore, get key, go to locked door, go to exit, fight, open door, recover) trained to predict what
-the teacher is doing from the memory alone. Nothing reads that head to choose actions.
-<strong>Limits:</strong> there is no explicit map memory, and how long it remembers on DOOM levels was not measured.</p>
-<h2>4. How it was trained</h2>
-<p><em>In plain words: we made practice levels, wrote coaches that play them well, and trained the network to
-copy the coaches using only what the player can see.</em></p>
-<ol>
-<li><strong>Practice levels.</strong> Standard-format DOOM level files (no scripts), in four stages: navigation, doors,
-   key + locked door, monsters. Batch 4 adds 223 switch-opened doors, 146 walk-over doors and 272
-   damaging-floor patches, made after an earlier model got stuck at such doors on Freedoom levels. Test
-   levels (val 20, val2 15, held-out 20) are kept apart and refused by the training code.</li>
-<li><strong>Teachers (training only).</strong> A <em>route teacher</em> that may use the full map (it aims only at monsters the
-   player can see) and an <em>exploration teacher</em> that explores only what has been seen. Both record their
-   games in exactly the player's own input format.</li>
-<li><strong>Imitation (behaviour cloning).</strong> Loss: cross-entropy on the six action heads plus the sub-goal head;
-   64-step sequences, the first 16 only warming up the memory. <code>bc2_screen</code> starts from the rays-only
-   <code>bc1</code> and trains 6,000 steps (about 24 min) on 2,274 teacher games (634,347 decisions). On held-back
-   teacher games it picks the teacher's exact action <strong>78%</strong> of the time (96% per single control).
-   <em>Copying accuracy is not game success: small errors add up, so the real measure is the exit rate.</em></li>
-<li><strong>Built and run, not in the final weights:</strong> our own recurrent PPO (clipped policy loss, value loss,
-   entropy bonus, imitation loss), a staged curriculum with prioritised level replay, and a reward that
-   mirrors the official scoring categories. In the final weights the only exploration signal is the
-   exploration teacher's data; there is no curiosity reward.</li>
-<li><strong>Engineering.</strong> An adapter to the official <code>doom_env</code>; a 1 ms timer and switching maps without
-   restarting the engine raised training speed from about 200 to 581 decisions per second.</li>
-</ol>
-<h2>5. Results</h2>
-<p><em>In plain words: on unseen test levels it finishes 42% of attempts and almost never dies; on harder hidden
-levels it finishes 23%.</em></p>
-<p>Official <code>doom_env</code>, 4,200-tic cap (2 minutes), 3 attempts per level (freedoom2: 2). "Score" is our own
-copy of the official scoring categories (the real weights are hidden).</p>
+<p>No input contains a map coordinate, map name or map id. Entities are visible only inside the 90° field of
+view and line of sight. The agent takes about 2.7 ms per decision on one CPU thread (limit 40 ms) and uses
+536 MiB of memory at peak (limit 8 GB).</p>
+<h2>2. Training</h2>
+<p><strong>Practice levels.</strong> Our own generator made 1,281 levels in four stages: navigation, doors, key and locked
+door, and monsters. A later batch added 223 doors opened by switches, 146 doors opened by walking over a
+line, and 272 damaging floors, after an earlier model got stuck at such doors. The levels use the standard
+format with no scripts. Test levels are kept apart, and the
+training code refuses to load them.</p>
+<p><strong>Teachers.</strong> The route teacher knows the full map and plans a path, but only aims at monsters the player
+can see. The exploration teacher explores only what has already been seen. Both record their games in the
+player's own input format.</p>
+<p><strong>Imitation.</strong> The network is trained with cross-entropy on the six action choices, plus a head that
+predicts the teacher's current sub-goal (explore, get key, go to exit, fight, and so on). Training uses
+64-step sequences; the first 16 steps only warm up the GRU. The submitted model was trained for 6,000 steps (about 24 minutes) on 2,274 teacher
+games, 634,347 decisions in total. On teacher games it never trained on, it chooses the teacher's exact
+action 78% of the time. That number measures copying, not playing; the exit rate is the real test.</p>
+<p><strong>Reinforcement learning.</strong> We also wrote our own recurrent PPO (clipped policy loss, value loss, entropy
+bonus and an imitation term), with a curriculum, prioritised level replay and a reward that follows the
+official scoring categories. Three PPO runs and two DAgger variants were trained and tested. None beat the
+imitation model, so none is submitted. A 1 ms system timer and switching levels without restarting the
+engine raised training speed from about 200 to 581 decisions per second.</p>
+<h2>3. Results</h2>
+<p>All tests use the official environment, a 2-minute limit (4,200 tics) and 3 attempts per level, 2 on
+freedoom2. The score is our own copy of the official categories, since the real weights are hidden.</p>
 <table>
 <thead>
 <tr>
-<th>Player</th>
-<th>Val score (seed 0 / 1)</th>
-<th>Val exits</th>
-<th>Held-out (20 maps × 3)</th>
+<th></th>
+<th>Unseen levels (seed 0 / 1)</th>
+<th>Harder hidden levels</th>
 <th>freedoom2 MAP01–10</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Random buttons</td>
-<td>16.2</td>
-<td>2 / 60</td>
+<td>16.2 · 2 exits of 60</td>
 <td>–</td>
-<td>0.6 (14 / 20 deaths)</td>
+<td>0.6 · 14 deaths of 20</td>
 </tr>
 <tr>
-<td><code>bc1</code> (no camera)</td>
-<td>77.0 / 74.2</td>
-<td>17 / 60, 16 / 60</td>
+<td>Earlier model, no screen</td>
+<td>77.0 / 74.2 · 17 and 16 exits of 60</td>
 <td>–</td>
-<td>21.9 (8 / 20 deaths)</td>
+<td>21.9 · 8 deaths</td>
 </tr>
 <tr>
-<td><strong><code>bc2_screen</code> (submitted)</strong></td>
-<td><strong>92.0 / 88.9</strong></td>
-<td><strong>25 / 60, 25 / 60</strong></td>
-<td><strong>76.4, 14 / 60 exits</strong></td>
-<td><strong>23.4 (11 / 20 deaths)</strong></td>
+<td><strong>Submitted model</strong></td>
+<td><strong>92.0 / 88.9 · 25 and 25 exits of 60</strong></td>
+<td><strong>76.4 · 14 exits of 60</strong></td>
+<td><strong>23.4 · 11 deaths</strong></td>
 </tr>
 </tbody>
 </table>
-<ul>
-<li>Val survival 119 / 120 (99.2%); held-out survival 58 / 60.</li>
-<li>Exit switches on val (36 attempts per seed): <code>bc2_screen</code> 11 and 13, <code>bc1</code> 4 and 3.</li>
-<li><code>bc1</code> → <code>bc2</code> is not a clean test of the camera alone: <code>bc2</code> also had more training and new data.</li>
-<li>No player reached an exit on the full-size freedoom2 levels; we did not measure whether they can be
-  finished within the cap.</li>
-</ul>
-<h2>6. What we tried that did not win</h2>
-<p><em>In plain words: we only replace the player if a new one is measurably better on the same tests.</em></p>
-<p>Rule: same val levels and seeds (paired), no worse on freedoom2, and <code>validate.py</code> passes.</p>
+<p>The screen helped most with exit switches: 11 and 13 of 36 for the submitted model, against 4 and 3
+before. That comparison is not a clean test of the screen alone, because the newer model also had more
+training and new data. On the full-size freedoom2 levels no model reached an exit. We did not measure
+whether those levels can be finished within the time limit.</p>
 <table>
 <thead>
 <tr>
-<th>Candidate</th>
-<th>Val score</th>
-<th>freedoom2</th>
-<th>Outcome</th>
+<th>Also tried</th>
+<th>Score on unseen levels</th>
+<th>Result</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>PPO run 1 (from <code>bc1</code>)</td>
-<td>58.4</td>
-<td>–</td>
-<td>lost</td>
+<td>PPO runs 1, 2 and 3</td>
+<td>58.4 · 76.0 / 86.4 · 83.7</td>
+<td>lower</td>
 </tr>
 <tr>
-<td>PPO run 2 (from <code>bc2</code>), average of last checkpoints</td>
-<td>76.0 / 86.4 (paired −9.3)</td>
-<td>–</td>
-<td>lost; last checkpoint tied (92.0, s0)</td>
-</tr>
-<tr>
-<td>PPO run 3 (from run 2)</td>
-<td>67.7 → 83.7</td>
-<td>–</td>
-<td>lost</td>
-</tr>
-<tr>
-<td>Always-most-likely action (<code>bc1</code>)</td>
-<td>82.3</td>
-<td>12.9</td>
-<td>kept sampling</td>
-</tr>
-<tr>
-<td>DAgger <code>bc3</code> / <code>bc3b</code></td>
+<td>DAgger, two variants</td>
 <td>65.7 / 64.5 · 73.1 / 84.1</td>
-<td>39.3 · 28.0</td>
-<td>lost on val</td>
+<td>lower; better at fighting on freedoom2</td>
+</tr>
+<tr>
+<td>Always the most likely action</td>
+<td>82.3, but 12.9 on freedoom2</td>
+<td>kept sampling</td>
 </tr>
 </tbody>
 </table>
-<p>DAgger fought better on long levels but finished fewer short ones, where the exit is worth the most.</p>
-<p><strong>Limits.</strong> No exits on full-size levels; most exit switches still missed; memory is short-term only; the
-sub-goal head is not used to act; no curiosity bonus; one or two seeds per number. <strong>Rules:</strong> the audit of
-the final submission (<code>training/reports/audit/2026-11-27-submission-audit-02.md</code>) found no failure:
-every action comes from the network, inputs carry no map identity, and the agent runs on the unmodified
-engine.</p>
+<p>A model replaces the submission only if it scores higher on the same levels and seeds, is no worse on
+freedoom2, and passes <code>validate.py</code>.</p>
+<h2>4. Limits and rules</h2>
+<p>The agent still misses most exit switches, finishes no full-size level, and remembers only the short term.
+The sub-goal head is trained but not used to act, and there is no curiosity reward. Most numbers come from
+one or two seeds.</p>
+<p>The final rules audit (<code>training/reports/audit/2026-11-27-submission-audit-02.md</code>) found no failure. Every
+action comes from the network, the inputs carry no map identity, and the agent runs on the unmodified engine.</p>
 </body></html>
