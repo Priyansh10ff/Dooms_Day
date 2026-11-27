@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "runs/official/ppo2_screen/checkpoint_u000724.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.35,
+ "mean_yardstick": 82.26964285714284,
+ "deaths": 1,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 1,
+ "lines": "reports/eval/2026-11-27-official-ppo2last-val-s1.jsonl",
+ "mean_keys": 0.2833333333333333,
+ "mean_doors": 1.35,
+ "mean_unlocked": 0.25,
+ "mean_cells": 25.933333333333334,
+ "mean_kills": 0.4666666666666667
+}

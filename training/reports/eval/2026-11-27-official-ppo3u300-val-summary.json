@@ -1,0 +1,18 @@
+{
+ "split": "val",
+ "policy": "runs/official/ppo3_screen/checkpoint_u000300.pt",
+ "episodes": 60,
+ "maps": 20,
+ "exit_rate": 0.23333333333333334,
+ "mean_yardstick": 67.69230158730159,
+ "deaths": 1,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-27-official-ppo3u300-val.jsonl",
+ "mean_keys": 0.3,
+ "mean_doors": 1.3666666666666667,
+ "mean_unlocked": 0.23333333333333334,
+ "mean_cells": 25.35,
+ "mean_kills": 0.4166666666666667
+}

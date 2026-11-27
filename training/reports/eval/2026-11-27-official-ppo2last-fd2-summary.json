@@ -1,0 +1,18 @@
+{
+ "split": "freedoom2",
+ "policy": "runs/official/ppo2_screen/checkpoint_u000724.pt",
+ "episodes": 20,
+ "maps": 10,
+ "exit_rate": 0.0,
+ "mean_yardstick": 28.458690476190476,
+ "deaths": 13,
+ "episode_ticks": 4200,
+ "greedy": false,
+ "seed": 0,
+ "lines": "reports/eval/2026-11-27-official-ppo2last-fd2.jsonl",
+ "mean_keys": 0.0,
+ "mean_doors": 1.35,
+ "mean_unlocked": 0.0,
+ "mean_cells": 21.6,
+ "mean_kills": 6.1
+}
