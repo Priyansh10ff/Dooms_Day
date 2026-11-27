@@ -1,0 +1,41 @@
+{
+ "checkpoint": "runs/official/bc2_screen.pt",
+ "held_back_episodes": 236,
+ "held_back_maps": 126,
+ "steps": 68041,
+ "exact_match_all_heads": 0.7812201466762687,
+ "mean_head_accuracy": 0.9599898100654997,
+ "mean_head_macro_f1": 0.8149183438464876,
+ "heads": {
+  "move": {
+   "accuracy": 0.9284695992122397,
+   "macro_f1": 0.9165086162025112,
+   "majority_baseline": 0.5704501697505916
+  },
+  "strafe": {
+   "accuracy": 0.9881395041225144,
+   "macro_f1": 0.6346993432219976,
+   "majority_baseline": 0.9776458311900178
+  },
+  "turn": {
+   "accuracy": 0.8537352478652577,
+   "macro_f1": 0.8544582147615148,
+   "majority_baseline": 0.3924545494628239
+  },
+  "attack": {
+   "accuracy": 0.9966931702943813,
+   "macro_f1": 0.9880261706286185,
+   "majority_baseline": 0.9248982231301716
+  },
+  "use": {
+   "accuracy": 0.994929527784718,
+   "macro_f1": 0.9275753623542767,
+   "majority_baseline": 0.982378271924281
+  },
+  "next_weapon": {
+   "accuracy": 0.9979718111138872,
+   "macro_f1": 0.5682423559100073,
+   "majority_baseline": 0.9978836289884041
+  }
+ }
+}
