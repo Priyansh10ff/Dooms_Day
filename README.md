@@ -17,6 +17,84 @@ Final state (2026-11-27, night):
 
 ---
 
+## In plain words (for everyone)
+
+### What is this?
+
+We built a computer player for the 1993 video game **DOOM**. Nobody tells it which buttons to press: it
+**learned to play** and decides every move by itself. It is then dropped into levels it has **never seen
+before** and has to find the exit, open doors, pick up keys and survive monsters.
+
+Think of a learner driver: we did not give it the map of one city to memorise; we taught it *how to drive*,
+so it can manage in a city it has never visited.
+
+### How does it "see" the game?
+
+It gets no bird's-eye map. Like a real player, it only knows what is around it right now:
+
+| What it gets | Everyday comparison |
+|---|---|
+| **64 distance "feelers"** all around it (how far is the wall; is it a door, an enemy, an item?) | a car's parking sensors |
+| **A list of the things it can see** (monsters, items) and where they are relative to itself | glancing around a room |
+| **A small, blurry picture of the screen** (40 x 30 pixels) | squinting at the screen; mainly lets it spot exit switches |
+| **Its own health, armour, ammo and keys** | the status bar at the bottom of the game |
+| **A short memory** of what it has just done and seen | remembering which way you came from |
+
+### How did it learn?
+
+1. **We built our own practice levels.** A level-making program we wrote created **1,281 practice levels**,
+   plus separate levels kept aside only for testing.
+2. **A "coach" showed it how to play.** We wrote two coach programs that play the practice levels well.
+   They are allowed to cheat with full knowledge of the map, because they are only teachers.
+3. **The agent copied the coach.** It studied about **634,000 coach decisions** and learned to make the same
+   choices using only what it can see itself. This is called *imitation learning*.
+4. **It also practised by trial and error** (*reinforcement learning*, PPO), earning points for progress like
+   a game score. Those practice runs did not beat the copied version, so we kept the better one and report
+   the rest honestly (section 8).
+
+At game time the coaches are **gone**. Only the trained network plays: no hand-written rules, no route
+planner, no auto-aim, as the competition rules require.
+
+### How well does it do?
+
+| Test | Result |
+|---|---|
+| 20 practice-style levels it never trained on | reaches the exit in **42%** of attempts; survives **98%** of them |
+| 20 harder levels kept completely aside until the end | reaches the exit in **23%** of attempts |
+| Compared with pressing random buttons | **5.7x** higher score (16 -> 92) |
+| Compared with our earlier version (no picture input) | about **20%** higher score; hits exit switches about **3x** more often |
+| Speed | about **3 milliseconds** per decision (the limit is 40) |
+| Picks exactly the coach's move | **78%** of the time (each single control: 96% on average) |
+
+**Honest weak spots:** on long, full-size official levels it explores and fights but does not reach the exit
+in time; it dies in fights more than we would like; and "find the key, then go back to the locked door" is
+still hard for it.
+
+### Does it follow the rules?
+
+Yes. Every move comes from the trained network; it sees only what a player would see; it runs on the normal,
+unmodified game; it never trains on the official levels; and all of it was written during the hackathon.
+Details: section 7.
+
+### Words you will see below
+
+| Word | Meaning |
+|---|---|
+| Agent / model / network | the computer player |
+| Weights | the numbers the network learned; its "brain" file (`submission/weights/model.pt`) |
+| Rays | the 64 distance feelers |
+| GRU | the part that gives it short-term memory |
+| Teacher | the coach program, used only during training |
+| BC (behaviour cloning) | learning by copying the coach |
+| PPO | learning by trial and error with a score |
+| val / held-out | test levels the agent never trained on |
+| freedoom2 | the free version of DOOM II that the judges use |
+| Tic | one game tick (35 per second) |
+
+Everything below is the full technical description.
+
+---
+
 ## 1. Problem
 
 The task is to play unseen DOOM levels zero-shot through the official `doom_env` wrapper. The levels
